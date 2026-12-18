@@ -133,6 +133,22 @@ The cluster is built from the start, not added at the end. Every sprint's work m
 | S25–S28 | Scale benchmark at 1B and 5B statements before any scale claim |
 | S24 | GA proof: the cluster targets of §7.2 at the scale targets, before multi-region |
 
+## RBAC and administration thread (F-RBAC, F-ADM; product document §6.5)
+
+| Sprint | Work |
+|---|---|
+| S2 | Principals, groups, roles, permissions, scoped bitemporal role assignments; effective access = (ALLOW + role grants) − DENY, as of any date |
+| S3 | Separation-of-duties rules; administrators without content access; audit log of every admin action |
+| S5 | Management REST API for people, roles and assignments; `suci-admin` CLI |
+| S6 | Admin UI v1: people, roles and assignments, Directory |
+| S8 | SCIM 2.0 provisioning; group-to-role mapping; leaver revocation |
+| S9 | Maker-checker for administrative changes; approvals screen |
+| S11 | Access Explorer (who, what, why, as of) |
+| S14 | Operations UI (cluster, queue, leases, graph store, jobs) |
+| S16 | Governance UI (ontology, packs, retention, holds, keys) |
+| S17 | Access recertification campaigns; configuration as code (signed YAML, diff, dry run) |
+| S20 | Several Libraries per installation with delegated administration |
+
 ## Every sprint
 
 - **Definition of done:** tests and guards green; leakage suite at 0; no Library Exam regression; documentation and READMEs updated.

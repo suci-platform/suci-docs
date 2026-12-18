@@ -40,6 +40,21 @@ but not a differentiator.
 | Classification labels follow content into graphs, vectors and answers; Microsoft Purview sync | | R3 |
 | Entra ID / OIDC, MFA; quarterly access recertification | | R1–R3 |
 
+## 2a. RBAC, administration and management
+
+| Feature | | Release |
+|---|---|---|
+| Roles as bundles of permissions; built-in roles (System, Library and Wing Administrator, Curator, Contributor, Reader, Auditor, Compliance Officer, Examiner, Agent) and custom roles | | R1 |
+| **Scoped, dated, bitemporal role assignments:** a role applies to a Directory subtree, with start and end dates and full history | **\*** | R1 |
+| Separation of duties: conflicting roles refused; administrators cannot read content | | R1–R3 |
+| **Maker-checker for every administrative change**, signed into a tamper-evident audit log | **\*** | R2 |
+| **Access Explorer:** who can see this, what can this person see, and *why*, as of any date | **\*** | R2 |
+| OIDC login (Entra ID, Okta, Ping) and SCIM 2.0 provisioning; leavers revoked at once | | R1–R2 |
+| Admin, operations and governance UIs (Rachana + Drishti Elements) | | R1–R4 |
+| Management API and `suci-admin` CLI: nothing is UI-only | | R1–R4 |
+| **Configuration as code:** roles, assignments, walls and policies as signed YAML in Git, with diff and dry run | **\*** | R3 |
+| Several Libraries per installation, each with its own administrators | | R3 |
+
 ## 3. Knowledge and AI
 
 | Feature | | Release |

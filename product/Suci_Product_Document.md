@@ -387,6 +387,29 @@ Separate Libraries per jurisdiction or legal entity, each with its own lake, key
 
 ---
 
+### 6.5 RBAC, administration and management
+
+Content access stays with the **Library Card** (Call-Number ACLs, ALLOW/DENY, inherited). **RBAC** governs everything else: who
+administers what, who curates, who audits, who approves. It also grants content access in bulk, by role. A principal's effective access
+is: (direct ALLOW + role grants) minus DENY. It is evaluated for any date (Time Machine) and is always explainable.
+
+| ID | Feature | Release |
+|---|---|---|
+| F-RBAC-01 | **Roles** as named bundles of permissions (content: READ / WRITE / CURATE; administration: `directory.manage`, `role.assign`, `acl.manage`, `ontology.publish`, `retention.manage`, `hold.manage`, `keys.manage`, `cluster.operate`, `audit.read`, `exam.host`, ...). Built-in roles: System Administrator, Library Administrator, Wing Administrator, Curator, Contributor, Reader, Auditor, Compliance Officer, Examiner (external, time-boxed), Agent. Custom roles by composition | R1 |
+| F-RBAC-02 | **Scoped assignment:** a role is granted to a user, group or agent **at a Call Number** and applies to its subtree (a Wing Administrator of `ou=Risk` only); assignments have start and end dates and keep full bitemporal history **\*** | R1 |
+| F-RBAC-03 | **Separation of duties:** conflicting role pairs are refused (e.g. Curator and Approver of the same Wing; Key Custodian and System Administrator); **administrators cannot read content** unless also granted it, with break-glass on record | R1→R3 |
+| F-RBAC-04 | **Maker-checker for administration:** role, ACL, wall, retention and key changes are proposed, approved by a second person, and then applied; everything is signed into the audit log **\*** | R2 |
+| F-RBAC-05 | **Access Explorer:** *who can see this?*, *what can this person see?* and **why** (the role, assignment and ACL path), for any date **\*** | R2 |
+| F-RBAC-06 | **Identity sync:** OIDC (Entra ID, Okta, Ping) login; **SCIM 2.0** provisioning of users and groups; joiner-mover-leaver events revoke at once; group claims mapped to roles | R1→R2 |
+| F-RBAC-07 | **Access recertification** campaigns per role and per Wing; unanswered grants expire (with F-SEC-10) | R3 |
+| F-ADM-01 | **Admin UI** (Rachana Sutras, Drishti Elements): Directory, users / groups / agents, roles and assignments, ACLs and walls, Access Explorer, approval queue, audit log search | R1→R3 |
+| F-ADM-02 | **Operations UI:** cluster members, leases, work queue, graph store and plugins, lake health, schema version, jobs, alerts; drain and resume a node | R2→R4 |
+| F-ADM-03 | **Governance UI:** ontology Editions, Readiness Packs, retention schedules, legal holds, disposition, key custody (KMS / HSM status), LLM budgets and model registry | R2→R4 |
+| F-ADM-04 | **Management API and CLI** (`suci-admin`): every admin action is an API call, scriptable and audited; nothing is UI-only | R1→R4 |
+| F-ADM-05 | **Configuration as code:** export and import roles, assignments, Directory skeleton, walls and policies as signed YAML, reviewed in Git, applied through maker-checker, with diff and dry run **\*** | R3 |
+| F-ADM-06 | **Tenancy and delegation:** several Libraries per installation (e.g. legal entities or jurisdictions), each with its own administrators; a System Administrator manages the platform, not the content | R3 |
+| F-ADM-07 | **Audit log:** every admin and access decision, unsampled, tamper-evident (Merkle-sealed like receipts), searchable and exportable (OCSF / SIEM) | R1→R3 |
+
 ## 7. Requirements
 
 ### 7.1 Functional requirements
@@ -771,7 +794,13 @@ See §6.4 for the rings. Key mechanisms:
 | `obligations` | Regulation → policy → control coverage heatmap | `drishti-chart-*`, `drishti-grid-*` pivot |
 | `exam-room` | Examiner workspace with evidence export | `drishti-views-shell`, `drishti-grid-view` |
 | `library-exam` | AI quality dashboard and model cards | `drishti-chart-*` |
-| `admin` | Library Cards, walls, recertification, keys | `drishti-inputs-*`, `drishti-tree-grid` |
+| `admin-people` | Users, groups, agents; SCIM status; joiners, movers and leavers | `drishti-grid-*`, `drishti-inputs-forms` |
+| `admin-roles` | Roles, permissions, scoped assignments, separation-of-duties rules | `drishti-tree-grid`, `drishti-inputs-*` |
+| `access-explorer` | Who can see what, and why, as of any date | `drishti-tree-*`, `drishti-graph-core`, `drishti-inputs-dates` |
+| `approvals` | Maker-checker queue for administrative changes, with diffs | `drishti-inputs-approval`, `drishti-views-dense` |
+| `audit` | Audit log search and export | `drishti-grid-live`, `drishti-inputs-*` |
+| `operations` | Cluster nodes, leases, work queue, graph store, lake, jobs, alerts | `drishti-grid-live`, `drishti-chart-*` |
+| `governance` | Ontology Editions, packs, retention, holds, keys, LLM budgets | `drishti-tree-grid`, `drishti-grid-*` |
 
 ### 8.13 APIs and agent surface
 
