@@ -128,8 +128,9 @@ The cluster is built from the start, not added at the end. Every sprint's work m
 | S10 | ACL and scope caches keyed by epoch with `LISTEN/NOTIFY`; leakage suite run during epoch changes |
 | S16 | Answer Receipts from any node; Merkle-log sealing under its lease |
 | S21 | Rolling upgrades and drain; a schema change by building a new database from the full schema file and switching to it (ADR-019); chaos tests: kill and pause nodes |
-| S9–S10 | Graph scale benchmark: 1B and 5B statements in PostgreSQL (load rate, 1–3 hop latency, property paths, under scope); graph conformance kit |
-| S12 | Neptune provider (`suci-graph-neptune`) passes the conformance kit and the leakage suite |
+| S9–S10 | Graph benchmark at the Release 1 target, 10M vertices in PostgreSQL (load rate, 1–3 hop latency, property paths, under scope); the graph conformance kit as a test kit every plugin runs |
+| S12 | First external plugin (Neo4j or Neptune, owner's choice) passes the conformance kit and the leakage suite |
+| S25–S28 | Scale benchmark at 1B and 5B statements before any scale claim |
 | S24 | GA proof: the cluster targets of §7.2 at the scale targets, before multi-region |
 
 ## Every sprint

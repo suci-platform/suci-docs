@@ -657,6 +657,19 @@ Shelves, shelf members and ontology bindings stay as in v2.0. Each also gains `v
 
 #### Where the graph is stored, and how to switch (ADR-020)
 
+**Release 1 uses PostgreSQL**, sized for up to **10 million vertices** per Library. That is well inside PostgreSQL's comfortable range.
+Every other store is a **plugin**:
+
+- A plugin is a folder of jars (the provider and its driver libraries) in `graph.plugins-dir`. It is chosen by `graph.provider` in
+  `suci.yaml`, and the server is not rebuilt to add one.
+- Each plugin runs in its own class loader, so a Neo4j or Neptune driver never meets Sūci's libraries or another plugin's.
+- A plugin receives Sūci's query plan, not SPARQL text, so it is not limited to RDF stores:
+  - PostgreSQL compiles the plan to SQL;
+  - Neptune and other SPARQL stores receive SPARQL;
+  - a **Neo4j** plugin compiles it to **Cypher**. RDF resources become nodes and statements become relationships, with the named graph
+    as a relationship property, and every relationship step is restricted to the scope.
+
+
 The graph is **RDF** wherever it is stored, so OWL ontologies, SHACL shapes and PROV-O provenance mean the same in every store. By
 default it lives in **PostgreSQL**, in the `suci` schema. It needs no extension; `ltree` holds Call Numbers, not edges.
 
@@ -696,7 +709,8 @@ than a dedicated engine at unbounded property paths and very large analytic join
 4. Materialised Shelf graphs serve the heaviest workloads.
 5. A Library that outgrows all of these switches to Neptune or QLever by configuration.
 
-Benchmarks at 1 billion and 5 billion statements (FIBO-shaped data) run in S8–S10. **No scale claim is made before they pass.**
+Benchmarks: 10 million vertices (the Release 1 target) in S9–S10, then 1 billion and 5 billion statements (FIBO-shaped data) before the
+scale release (R5). **No scale claim is made before they pass.**
 
 ### 8.7 Ingestion: the Receiving Dock saga
 
@@ -848,7 +862,7 @@ epoch change, and one Merkle log. This is how the cluster targets in §7.2 are p
 | ADR-016 | Real BM25 (extension) instead of `tsvector` ranking | Proposed |
 | ADR-018 | Active-active symmetric cluster; coordination only through PostgreSQL (queue with SKIP LOCKED, leases with fencing tokens, epochs with LISTEN/NOTIFY); the graph in PostgreSQL, or another store fed in order from the graph outbox (§8.16) | Accepted (owner directive) |
 | ADR-019 | **One full schema file, no migrations, everything in the schema `suci` (never `public`):** `db/suci-schema.sql` builds the whole database from empty; a schema change is a new database built from the file, then filled from the lake or by copy | Accepted (owner directive) |
-| ADR-020 | **The graph in PostgreSQL by default** (dictionary-encoded RDF quads in schema `suci`, no extra extension); **switchable by configuration** (`graph.provider` in `suci.yaml`) to Neptune or a SPARQL store through the Graph SPI; access and as-of are decided by Sūci, never by the store (§8.6) | Accepted (owner directive) |
+| ADR-020 | **The graph in PostgreSQL by default (Release 1, up to 10M vertices)** (dictionary-encoded RDF quads in schema `suci`, no extra extension); **switchable by configuration** (`graph.provider` in `suci.yaml`) to **plugins** (their own jars and class loaders, in `graph.plugins-dir`): Neo4j, Neptune, SPARQL stores; access and as-of are decided by Sūci, never by the store (§8.6) | Accepted (owner directive) |
 | ADR-017 | Every Java project builds with **Maven** (through the Maven wrapper `mvnw`, pinned Maven 3.9.12); no Gradle, Ant or Bazel | Accepted (owner directive) |
 
 ---
@@ -915,7 +929,7 @@ The sprint-by-sprint breakdown is in the [Sūci sprint plan](Suci_Sprint_Plan.md
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Graph scale at billions of statements in PostgreSQL | Deep property paths and large analytic joins are slower than in a dedicated engine | Dictionary encoding, covering indexes, hash partitions; the scope cuts every query to the permitted graphs; read replicas; Citus to shard PostgreSQL; Shelf graphs; and the switch to Neptune or QLever by configuration. **Benchmark at 1B and 5B statements in S8–S10 before any claim** |
+| Graph scale at billions of statements in PostgreSQL | Deep property paths and large analytic joins are slower than in a dedicated engine | Dictionary encoding, covering indexes, hash partitions; the scope cuts every query to the permitted graphs; read replicas; Citus to shard PostgreSQL; Shelf graphs; and the switch to Neptune or QLever by configuration. **Release 1 targets 10M vertices; 1B and 5B statements are benchmarked before R5 and before any claim** |
 | Bitemporal model complexity | Slower delivery, subtle bugs | Build in R1 when cheap; property-based tests for as-of queries |
 | LLM non-determinism weakens replay | Receipts replay evidence but not identical wording | Pinned models, greedy decoding where possible; replay guarantees **evidence**, records the original text |
 | Regulatory interpretation errors | Mis-selling, compliance risk | Compliance review of every pack; *(verify)* items resolved before GA |
