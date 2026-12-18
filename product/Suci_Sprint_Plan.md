@@ -1,0 +1,115 @@
+<!--
+  Sūci Sprint Plan
+  Copyright (c) 2026 Ashutosh Sinha. All rights reserved.
+  PROPRIETARY. See the LICENSE file in the root of this repository.
+-->
+
+# Sūci: sprint plan, 2027–2028
+
+> **Every answer has a Call Number.**
+
+| | |
+|---|---|
+| **Covers** | Sprint 0 (setup) and sprints 1–36: January 2027 to June 2028, releases R1–R5 |
+| **Cadence** | 2-week sprints; planning and review every second Monday |
+| **Source** | [Sūci Product Document](Suci_Product_Document.md) §9 (roadmap), §6 (features), §7 (requirements) |
+| **Date** | 18 December 2026 · draft for review |
+
+<p align="center"><img src="images/14-roadmap.svg" alt="Delivery roadmap" width="100%"></p>
+
+---
+
+## Sprint 0: repositories (now to 15 January 2027)
+
+| Item | Outcome |
+|---|---|
+| `suci-tools` | Seeded from Drishti Tools 1.1.0 code, renamed, Java 25, all tests green |
+| `suci-lake` | Seeded from Drishti Lake 0.9.4 code, renamed, built on `suci-tools`, Java 25, all tests and the parity kit green |
+| `suci-server`, `suci-ui`, `suci-ml`, `suci-packs` | Skeleton repositories with README, build files and licence |
+| `suci-platform` | Index repository: platform README, repository list, compatibility, clone and build scripts |
+| GitHub | All repositories pushed to the `suci-platform` organisation |
+
+---
+
+## R1 Alpha: Foundation (sprints 1–6, January–March 2027)
+
+| Sprint | Scope | Features |
+|---|---|---|
+| S1 | DN parser, ltree schema, `library_nodes`; `suci.yaml`; CI pipeline, SBOM, licence scan | F-DIR-01, F-OPS-01 |
+| S2 | Bitemporal `library_acl_history`; Library Card scope (ALLOW − DENY) with `as_of`; Entra ID / OIDC login | F-DIR-02/03, F-SEC-01 |
+| S3 | Editions in `suci-lake` (Delta); SHA-256 + ML-DSA/Ed25519 signing; per-Edition envelope keys (KMS stub) | F-LAKE-01/02, F-PRIV-01 (keys) |
+| S4 | Receiving Dock saga + outbox; Tier 1 extraction (frontmatter, tables, regex, Aho-Corasick); SSE progress | F-DOCK-01, F-EXT-01 |
+| S5 | Object Lock / audit-trail mode; Java MCP skeleton (`search_catalog`, `get_edition`); REST v1 (stacks, acquisitions, editions) | F-LAKE-03, F-MCP-01, F-API-01 |
+| S6 | UI shell (FastAPI BFF + Rachana): Stacks and Dock screens; leakage suite v1 | F-SEC-12 |
+
+**R1 gate:** 1M Editions ingested; as-of replay of ACLs correct; leakage suite v1 green.
+
+---
+
+## R2 Beta: Semantics (sprints 7–12, April–June 2027)
+
+| Sprint | Scope | Features |
+|---|---|---|
+| S7 | LinkML → OWL/SHACL pipeline; ontology bindings at O=/OU=/DOC=/VER=; ontology Editions | F-ONT-01, F-ONT-03 |
+| S8 | SHACL gate + Hold Shelf; Graph SPI + Oxigraph adapter; Edition graphs (Tier A) with PROV-O | F-ONT-02, F-KG-01 |
+| S9 | Multi-graph routing to Domain KGs (Tier B); per-hop ACL SPARQL rewriter; `suci-ml` Tier 2 (GLiNER via ONNX/gRPC) | F-KG-01, F-SEC-03, F-EXT-02 |
+| S10 | Facts as data (typed quantities, document tables in the lake); Tier 3 LLM gateway with budgets | F-KNW-02, F-EXT-03 |
+| S11 | Hybrid search (BM25 extension + pgvector + graph expansion, RRF); Iceberg parity through the `suci-lake` parity kit | F-SRCH-01, F-SEC-02 |
+| S12 | Events + change feed; basic model cards and Library Exam harness (OSFI E-23 in force from 1 May 2027) | F-EVT-01, F-AI-04 (basic) |
+
+**R2 gate:** p95 < 200 ms at 10M chunks; Tier 1/2 bit-identical on re-run; leakage 0.
+
+---
+
+## R3 Pilot: Knowledge experience (sprints 13–18, July–September 2027)
+
+| Sprint | Scope | Features |
+|---|---|---|
+| S13 | Shelves (static, dynamic, hybrid, Study Table), with rules backfilled when they change; Shelf subgraphs (Tier C) | F-SHELF-01 |
+| S14 | Reading Room screen (shelf list, graph canvas, Librarian chat v1); Time Machine scrubber | F-ROOM-01, F-TRU-01 |
+| S15 | Semantic Diff (text, triples, numbers); Impact Ripple with owner tasks | F-DIFF-01, F-TRU-05 |
+| S16 | Retention, legal hold, disposition certificates; crypto-shredding workflow; DSAR search | F-RM-01..03, F-PRIV-01/02 |
+| S17 | Workflow (maker-checker), attestation campaigns, re-certification; walls, break-glass, access recertification | F-WF-01..03, F-SEC-04/09/10 |
+| S18 | Pilot bank onboarding on one Wing (Market Risk or Counterparty Credit) | — |
+
+**R3 gate:** pilot bank live on one Wing; model cards and Library Exam in place for OSFI E-23.
+
+---
+
+## R4 GA: Enterprise AI and regulation (sprints 19–24, October–December 2027)
+
+| Sprint | Scope | Features |
+|---|---|---|
+| S19 | Answer Receipts + Merkle log + replay; claim-level grounding | F-TRU-02/03 |
+| S20 | Reference Librarian GA via MCP (agent Library Cards, scope intersection); prompt-injection quarantine | F-MCP-01, F-SEC-07/08 |
+| S21 | Contradiction Radar; inference control and probe detection; Library Exam dashboard | F-TRU-04, F-SEC-05/06, F-AI-04 |
+| S22 | Regulation-as-Code (deontic graph, coverage heatmap); Exam Room with evidence export | F-REG-01/02 |
+| S23 | Readiness Packs (SEC 17a-4, DORA, OSFI E-23, GDPR); migration bridge in shadow mode; multi-region DR | F-MIG-01, F-OPS-02 |
+| S24 | External penetration test, performance run, model cards approved by the pilot bank | — |
+
+**R4 gate (GA):** all GA KPIs met (product document §9.4); penetration test passed; model cards approved.
+
+---
+
+## R5: Scale and federation (sprints 25–36, January–June 2028)
+
+| Sprints | Scope | Features |
+|---|---|---|
+| S25–S28 | Inter-Library Loan (federated broker, release policy); lazy migration at scale | F-FED-01, F-MIG-01 |
+| S29–S32 | ColPali visual retrieval; CMIS 1.1; C2PA and qualified time-stamps | F-KNW-07, F-INT-01, F-TRU-06 |
+| S33–S36 | Records certifications (DoD 5015.2 / MoReq); hardening | F-RM-04 |
+
+**R5 gate:** two jurisdictions federated in production.
+
+---
+
+## Every sprint
+
+- **Definition of done:** tests and guards green; leakage suite at 0; no Library Exam regression; documentation and READMEs updated.
+- **Release gates:** architecture and security review; signed artifacts; SBOM; dependency licence scan.
+- **Repository rules:** commits authored by the owner only; no force-push.
+- **Team:** about 20 people in seven streams (product document §9.2).
+
+---
+
+<p align="center"><sub>Sūci · <i>Every answer has a Call Number.</i> · Copyright © 2026 Ashutosh Sinha. All rights reserved. Proprietary.</sub></p>

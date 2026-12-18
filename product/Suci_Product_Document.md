@@ -769,6 +769,8 @@ See §6.4 for the rings. Key mechanisms:
 
 ### 9.1 Releases
 
+The sprint-by-sprint breakdown is in the [Sūci sprint plan](Suci_Sprint_Plan.md).
+
 | Release | Window | Scope | Exit criteria |
 |---|---|---|---|
 | **R1 Alpha: Foundation** | Q1 2027 | Directory, bitemporal ACLs, Editions with signatures and keys, `suci-lake` (seeded from Drishti Lake code; Delta), Object Lock, Receiving Dock saga + Tier 1, Java MCP skeleton, Rachana Stacks and Dock screens | 1M Editions ingested; replay of ACL as-of; leakage suite v1 green |

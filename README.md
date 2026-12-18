@@ -11,6 +11,7 @@
 | Document | What it is |
 |---|---|
 | [**Sūci Product Document**](product/Suci_Product_Document.md) | **The comprehensive document**: vision, features, competitive analysis, requirements (incl. EU / US / Canada banking regulation), design and architecture, delivery roadmap |
+| [**Sprint plan**](product/Suci_Sprint_Plan.md) | Sprint 0 and sprints 1–36 (Jan 2027 – Jun 2028), releases R1–R5 |
 | [Logo proposals](brand/proposals/README.md) | Five logo proposals with boards, marks and lockups |
 | `Suci_Product_Vision_and_Architecture-v2.docx` | The earlier v2.0 charter, kept for history; superseded by the Product Document |
 
@@ -20,6 +21,7 @@
 README.md                         this page
 LICENSE                           proprietary licence
 product/Suci_Product_Document.md  the product document
+product/Suci_Sprint_Plan.md       the sprint plan
 product/images/                   its figures (SVG)
 brand/proposals/                  logo proposals (SVG)
 tools/                            scripts that rebuild the figures and logos
