@@ -850,7 +850,7 @@ The sprint-by-sprint breakdown is in the [Sūci sprint plan](Suci_Sprint_Plan.md
 | D3 | Bitemporal + crypto-shredding groundwork in R1? | **Yes**: much cheaper now than later |
 | D4 | Lead story: which three signature features? | **Time Machine, Answer Receipts, Regulation-as-Code / Exam Room** |
 | D5 | Slogan | **"Every answer has a Call Number."** (short form: *"Find it. Prove it."*) |
-| D6 | Logo | Choose from the proposals in [`brand/proposals`](../brand/proposals/README.md) |
+| D6 | Logo | **Decided:** proposal F, *Books in a DAG* (see [`brand/proposals`](../brand/proposals/README.md)) |
 | D7 | First pilot Wing | Market Risk policies (FRTB) or Counterparty Credit policies |
 
 ---

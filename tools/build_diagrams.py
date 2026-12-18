@@ -26,6 +26,7 @@ def svg(name, w, h, body, title):
     doc = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{e(title)}">
 <title>{e(title)}</title>
 <defs>
+  <linearGradient id="am" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6c76a"/><stop offset="1" stop-color="#e8a33a"/></linearGradient>
   <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{MUTED}"/></marker>
   <marker id="ahA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{AMBER}"/></marker>
   <marker id="ahT" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{TEAL}"/></marker>
@@ -107,8 +108,11 @@ def hero():
     b = []
     b.append(f'<circle cx="1110" cy="70" r="260" fill="{AMBER}" fill-opacity=".05"/>')
     b.append(f'<circle cx="1180" cy="380" r="200" fill="{TEAL}" fill-opacity=".05"/>')
-    # needle mark
-    b.append(f'<g transform="translate(64,70)"><path d="M0,120 L54,0 L62,4 L10,124 z" fill="url(#amG)"/><ellipse cx="51" cy="10" rx="5" ry="10" transform="rotate(25 51 10)" fill="{BG}"/><circle cx="6" cy="124" r="5" fill="{AMBER}"/></g>')
+    # the Sūci mark (logo F, Books in a DAG)
+    import sys as _sys
+    _sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import build_logos as _L
+    b.append(f'<g transform="translate(40,58) scale({100 / 120})">{_L.mark_dagstack(True)}</g>')
     b.append(T(150, 128, "Sūci", 76, TEXT, 800))
     b.append(T(345, 128, "सूचि", 54, AMBER, 600, family="'Noto Sans Devanagari', 'Noto Sans', sans-serif"))
     b.append(T(152, 168, "index · structured directory · a precision needle pointing to knowledge", 17, MUTED, 400, italic=True))

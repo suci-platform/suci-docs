@@ -2,7 +2,7 @@
 
 # Sūci logo proposals
 
-Six proposals for the Sūci mark. All of them use the Drishti palette (navy `#0e1628`, amber `#e8a33a`) and share one wordmark: **Sūci** in Inter ExtraBold, with the macron of *ū* drawn as an amber bar. Under each is the slogan **"Every answer has a Call Number."**
+Six proposals for the Sūci mark; **F was chosen**. All of them use the Drishti palette (navy `#0e1628`, amber `#e8a33a`) and share one wordmark: **Sūci** in Inter ExtraBold, with the macron of *ū* drawn as an amber bar. Under each is the slogan **"Every answer has a Call Number."**
 
 Each proposal comes with:
 
@@ -10,7 +10,7 @@ Each proposal comes with:
 - the mark on dark and light grounds (`*-mark.svg`, `*-mark-light.svg`);
 - lockups (`*-lockup-dark.svg`, `*-lockup-light.svg`).
 
-## A · Threaded S *(recommended)*
+## A · Threaded S
 
 ![Proposal A](A-threaded-board.svg)
 
@@ -40,7 +40,7 @@ The Devanagari syllable **सू** in a tile, with a needle as its base stroke. 
 
 Knowledge-graph nodes converge into one sharp point: "many sources, one provable answer". Technical in tone; it speaks most directly to architects.
 
-## F · Books in a DAG *(owner's idea)*
+## F · Books in a DAG: **chosen** *(the owner's idea)*
 
 ![Proposal F](F-books-dag-board.svg)
 
@@ -48,9 +48,11 @@ A stack of books inside the simplest DAG: a triangle of three nodes with every e
 left → right). The sink node, the answer, is amber. It puts the library and the knowledge graph into one picture and reads well down
 to about 24 px; at 16 px, a favicon can show the triangle alone.
 
-## Recommendation
+## Decision
 
-Two strong candidates for the primary logo: **A (Threaded S)**, the most distinctive at small sizes, and **F (Books in a DAG)**, which tells the product story best. Either pairs with **D (सू monogram)** as the seal on signed artifacts: Answer Receipts, destruction certificates and evidence packages.
+**F (Books in a DAG) is the Sūci logo** (owner's decision, 18 December 2026). **D (सू monogram)** remains available as a seal on
+signed artifacts (Answer Receipts, destruction certificates, evidence packages) if wanted. Each repository's `brand/` folder is
+generated from F by `suci-platform/tools/repo_brand.py`.
 
 ## Rebuilding
 
