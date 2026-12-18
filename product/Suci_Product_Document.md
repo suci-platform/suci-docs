@@ -364,6 +364,7 @@ Separate Libraries per jurisdiction or legal entity, each with its own lake, key
 | F-OPS-01 | OpenTelemetry end to end; **no sampling for audit events**; SIEM export (OCSF) | R1→R4 |
 | F-OPS-02 | Active/passive multi-region, documented RPO/RTO, DR drills, rebuild of catalog and graphs from the lake | R4 |
 | F-OPS-03 | LLM cost budgets per Shelf and per Wing | R4 |
+| F-OPS-04 | **Active-active cluster:** any number of Sūci Server nodes serve the same storage in parallel; the UI connects to any node; a node can fail or be upgraded with no lost or duplicated work (§8.16) | R1→R4 |
 
 ### 6.4 Security features
 
@@ -435,7 +436,8 @@ Requirements FR-01 to FR-10 come from v2.0 and are kept, some tightened. FR-11 t
 | Leakage | **0** unauthorized chunk, triple, count or existence disclosures under the adversarial suite |
 | Replay fidelity | 100% of receipts reproduce the same evidence set |
 | Availability | 99.9% per region (GA); RPO ≤ 15 min, RTO ≤ 4 h (configurable stricter) |
-| Scale | 100M Editions, 1B+ triples per Library through the Graph SPI; horizontal read scaling |
+| Scale | 100M Editions, 1B+ triples per Library through the Graph SPI; horizontal read **and write** scaling: N active-active Sūci Server nodes on one storage (§8.16) |
+| Cluster failover | A node lost mid-request: the UI retries on another node within 2 s; its in-flight work is taken over within one lease period (default 15 s); 0 lost, 0 duplicated effects |
 | Integrity | 100% of Editions signed, hashed, and verified on read |
 | Sovereignty | Fully self-hostable; no mandatory external SaaS; open formats at rest |
 | Accessibility | WCAG 2.2 AA for the UI (Drishti Elements) |
@@ -736,9 +738,48 @@ See §6.4 for the rings. Key mechanisms:
 
 ### 8.14 Deployment
 
-- **Topologies:** single region (pilot) → active/passive multi-region (GA) → federated Libraries per jurisdiction (post-GA, F-FED-01).
+- **Topologies:** an active-active cluster of Sūci Server nodes in every region (§8.16), single region (pilot) → active/passive multi-region (GA) → federated Libraries per jurisdiction (post-GA, F-FED-01).
 - **Packaging:** containers and Helm charts; `docker-compose` for development (PostgreSQL + pgvector, Oxigraph, MinIO, Iceberg REST catalog, Kafka).
 - **Environments:** self-hosted on-premises, customer cloud (AWS, Azure, GCP), with Canadian and EU regions supported for residency.
+
+### 8.16 Clustering: active-active Sūci Server nodes
+
+Any number of Sūci Server nodes run in parallel on **one shared storage**: PostgreSQL (the Card Catalog), the object store (Sūci Lake) and the
+graph store. The nodes are **symmetric and stateless**: none is the leader by configuration and none keeps a user session. A UI instance
+(itself stateless) sends any request to any node, through a load balancer or its own list of nodes. Every Edition is immutable, so most of the
+data never needs coordinating. What does need it is coordinated **through PostgreSQL alone**, with no ZooKeeper, etcd or Redis to run.
+
+```mermaid
+flowchart LR
+  U1[Sūci UI] & U2[Sūci UI] --> LB{{load balancer or node list}}
+  A[MCP agents] --> LB
+  LB --> N1[Sūci Server 1] & N2[Sūci Server 2] & N3[Sūci Server N]
+  N1 & N2 & N3 --> PG[(PostgreSQL primary<br/>catalog · queue · leases · events)]
+  N1 & N2 & N3 -.reads.-> RR[(read replicas)]
+  N1 & N2 & N3 --> OS[(object store<br/>Sūci Lake Editions)]
+  N1 & N2 & N3 --> G[(graph store<br/>via Graph SPI)]
+  N1 & N2 & N3 --> ML[suci-ml workers]
+```
+
+| Concern | Mechanism |
+|---|---|
+| **Membership** | Each node registers in `cluster_members` (id, version, address, heartbeat every 5 s). A node with no heartbeat for 3 periods is declared dead and its leases expire. |
+| **Shared work** | Ingestion saga steps, graph writes, re-indexing and Stale-Answer Recall are rows in a work queue, claimed with `SELECT … FOR UPDATE SKIP LOCKED`. Any node takes any step, and a dead node's steps return to the queue. Work is spread evenly and never done twice. |
+| **Singleton jobs** | Retention and disposition sweeps, Merkle-log sealing, time-stamping and outbox relay partitions run under **leases** (`cluster_leases`) with a **fencing token**. A write carrying an older token is refused, so a paused node that wakes up cannot cause split-brain. |
+| **Answer Receipts** | Any node signs a receipt and appends it with a sequence number from PostgreSQL. The Merkle-log lease holder seals batches (default every second) into the signed tree head and time-stamps it. There is one order and one log, whichever node answered. |
+| **Lake commits** | Editions are new files, so writers do not collide. Table commits go through Sūci Lake's optimistic commit: Iceberg through its catalog (REST or JDBC on the same PostgreSQL), Delta through a PostgreSQL-backed commit coordinator. A conflict is retried, never lost. Writes are partitioned by Stack to keep conflicts rare. |
+| **Graph store** | Through the Graph SPI. Embedded Oxigraph allows one process per store, so in a cluster it runs as a **server**. Its writes are applied in order by the graph-writer lease holder, from the queue, and any node reads over HTTP. Libraries that need a writable cluster use a clustered RDF store through the same SPI (ADR-010; candidates to verify in R2). |
+| **Caches** | Library Card scopes, ACLs and ontology Editions are cached per node and keyed by **epoch**. A change bumps the epoch in PostgreSQL and notifies every node (`LISTEN/NOTIFY`). A node that misses a notification still checks the epoch on read, so **a cache never grants access that was revoked**. |
+| **Sessions** | No server-side session. OIDC access tokens are verified by every node. The UI's session is a signed, encrypted cookie, so any UI instance serves any user. |
+| **Retries** | Every mutating REST and MCP call takes an **idempotency key**, stored with its result. When the UI retries on another node after a failure, the call takes effect once. |
+| **Read your writes** | A write returns a **catalog position** (the PostgreSQL commit LSN). A node reading from a replica waits until the replica has reached that position, else it reads from the primary. |
+| **Progress streams** | Dock progress (SSE) is stored as events in PostgreSQL. A client that reconnects to another node resumes from `Last-Event-ID`. |
+| **Upgrades** | Rolling upgrades, one node at a time. Schema migrations are expand-then-contract, and two adjacent minor versions may serve together (`cluster_members.version`). A node drains before stopping: it is marked not ready, finishes its claimed steps, then releases its leases. |
+| **Health** | `/health/live` and `/health/ready` (ready only when PostgreSQL, the lake and the graph store are reachable and migrations match). The cluster view is in the operations UI and in OpenTelemetry. |
+
+The **cluster test kit** runs from R1. Three nodes, a PostgreSQL instance and an object store are started in containers. The kit kills or
+pauses a node during ingestion, sealing and queries, then checks for no lost or duplicated Edition, receipt or effect, no leak during an
+epoch change, and one Merkle log. This is how the cluster targets in §7.2 are proven.
 
 ### 8.15 Architecture Decision Records
 
@@ -760,6 +801,7 @@ See §6.4 for the rings. Key mechanisms:
 | ADR-014 | Hybrid post-quantum signatures (ML-DSA + Ed25519) | Proposed |
 | ADR-015 | Lake as the single source of truth; catalog and graphs are rebuildable projections | Proposed |
 | ADR-016 | Real BM25 (extension) instead of `tsvector` ranking | Proposed |
+| ADR-018 | Active-active symmetric cluster; coordination only through PostgreSQL (queue with SKIP LOCKED, leases with fencing tokens, epochs with LISTEN/NOTIFY); Oxigraph as a server behind the Graph SPI in a cluster (§8.16) | Accepted (owner directive) |
 | ADR-017 | Every Java project builds with **Maven** (through the Maven wrapper `mvnw`, pinned Maven 3.9.12); no Gradle, Ant or Bazel | Accepted (owner directive) |
 
 ---

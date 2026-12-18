@@ -10,6 +10,7 @@
 
 | | |
 |---|---|
+| **Clustering** | Active-active Sūci Server nodes on one storage from R1 (see the clustering thread) |
 | **Covers** | Sprint 0 (setup) and sprints 1–36: January 2027 to June 2028, releases R1–R5 |
 | **Cadence** | 2-week sprints; planning and review every second Monday |
 | **Source** | [Sūci Product Document](Suci_Product_Document.md) §9 (roadmap), §6 (features), §7 (requirements) |
@@ -111,6 +112,23 @@
 **R5 gate:** two jurisdictions federated in production.
 
 ---
+
+## Clustering thread (F-OPS-04, product document §8.16)
+
+The cluster is built from the start, not added at the end. Every sprint's work must run on more than one node.
+
+| Sprint | Clustering work |
+|---|---|
+| S2 | `cluster_members` (heartbeats), `cluster_leases` with fencing tokens; health endpoints; the cluster test kit (3 nodes in containers) |
+| S3 | Lake commits under concurrency: Delta commit coordinator on PostgreSQL, Iceberg JDBC/REST catalog; conflict retry |
+| S4 | Dock saga steps on the SKIP LOCKED work queue; SSE progress as stored events (`Last-Event-ID`) |
+| S5 | Idempotency keys on REST and MCP mutations; catalog position (LSN) for read-your-writes |
+| S6 | UI: stateless BFF (signed cookie session), several nodes with failover and retry |
+| S8 | Oxigraph as a server; graph writes in order under the graph-writer lease |
+| S10 | ACL and scope caches keyed by epoch with `LISTEN/NOTIFY`; leakage suite run during epoch changes |
+| S16 | Answer Receipts from any node; Merkle-log sealing under its lease |
+| S21 | Rolling upgrades (expand-then-contract migrations, drain); chaos tests: kill and pause nodes |
+| S24 | GA proof: the cluster targets of §7.2 at the scale targets, before multi-region |
 
 ## Every sprint
 
