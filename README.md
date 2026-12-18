@@ -11,6 +11,7 @@
 | Document | What it is |
 |---|---|
 | [**Sūci Product Document**](product/Suci_Product_Document.md) | **The comprehensive document**: vision, features, competitive analysis, requirements (incl. EU / US / Canada banking regulation), design and architecture, delivery roadmap |
+| [**User journeys**](product/Suci_User_Journeys.md) | How analysts, policy owners, curators, compliance, agents, administrators and examiners use Sūci, with the AI |
 | [**Feature list**](product/Suci_Feature_List.md) | High-level features; an asterisk marks where Sūci is ahead of IBM, OpenText, Hyland, Box, M-Files |
 | [**Sprint plan**](product/Suci_Sprint_Plan.md) | Sprint 0 and sprints 1–36 (Jan 2027 – Jun 2028), releases R1–R5 |
 | [Logo proposals](brand/proposals/README.md) | Six logo proposals; **F (Books in a DAG) chosen** |
