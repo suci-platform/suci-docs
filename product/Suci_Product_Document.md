@@ -760,6 +760,7 @@ See §6.4 for the rings. Key mechanisms:
 | ADR-014 | Hybrid post-quantum signatures (ML-DSA + Ed25519) | Proposed |
 | ADR-015 | Lake as the single source of truth; catalog and graphs are rebuildable projections | Proposed |
 | ADR-016 | Real BM25 (extension) instead of `tsvector` ranking | Proposed |
+| ADR-017 | Every Java project builds with **Maven** (through the Maven wrapper `mvnw`, pinned Maven 3.9.12); no Gradle, Ant or Bazel | Accepted (owner directive) |
 
 ---
 
