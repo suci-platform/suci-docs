@@ -666,6 +666,8 @@ Shelves, shelf members and ontology bindings stay as in v2.0. Each also gains `v
 
 - One Edition table per Library (`suci_editions`): `edition_dn`, `ltree_path`, `doc_id`, `version_num`, `content_md`, `payload_inline` / `blob_uri`, `sha256`, `signature`, `key_id`, `effective_ontologies`, `metadata_json`, `edition_graph_uri`, `committed_at`. *`is_current` is removed.*
 - **Encrypted at rest with per-Edition envelope keys.** Destroying a key makes that Edition unreadable for good (crypto-shredding).
+- **Edition keys are managed in PostgreSQL** (`key_rings`, `edition_keys`, `encryption_policies`). Each data key is stored only wrapped by its ring's master key, which stays in the bank's KMS or HSM, so a copy of the database alone opens nothing. A node's policy is REQUIRED, OPTIONAL or NONE, inherited down the tree (default REQUIRED); loosening needs approval, and personal data is always encrypted. Each Edition records `protection` (ENVELOPE or NONE) when published. Shredding wipes the wrapped key, is refused under legal hold, and is recorded on every Edition it affects.
+- **Visibility windows.** An Edition, and a document, may carry an optional effective time and expiry. Readers see the newest Edition already in effect; an expired one is hidden, never deleted, and does not bring back the one it replaced. Curators, auditors, the Time Machine and Exam Rooms still see everything.
 - Additional tables: `suci_facts`, `suci_doc_tables` (extracted tables), `suci_receipt_log` (Merkle leaves), `suci_edition_graphs` (N-Quads per Edition, used for graph rebuild).
 - **Object Lock** (compliance mode) per Wing where WORM is required. Otherwise the audit-trail mode (SEC 17a-4 alternative).
 - Format choice (Delta / Iceberg), partitioning and clustering are configured in `suci.yaml`, as in v2.0 Listing 2, through `suci-lake`.
@@ -915,7 +917,7 @@ restarts, joins and leaves.
 | ADR-010 | Graph SPI | Accepted; the default and the switch are ADR-020 |
 | ADR-011 | Per-hop ACL SPARQL rewriting | Proposed |
 | ADR-012 | Bitemporal model for ACLs, bindings and Shelves | Proposed |
-| ADR-013 | Crypto-shredding for erasure on immutable storage | Proposed |
+| ADR-013 | Crypto-shredding for erasure on immutable storage; edition keys managed in PostgreSQL (wrapped data keys, key rings referencing the KMS/HSM master key, encryption policy per node) | Accepted |
 | ADR-014 | Hybrid post-quantum signatures (ML-DSA + Ed25519) | Proposed |
 | ADR-015 | Lake as the single source of truth; catalog and graphs are rebuildable projections | Proposed |
 | ADR-016 | Real BM25 (extension) instead of `tsvector` ranking | Proposed |
