@@ -12,6 +12,7 @@
 |---|---|
 | [**Sūci Product Document**](product/Suci_Product_Document.md) | **The comprehensive document**: vision, features, competitive analysis, requirements (incl. EU / US / Canada banking regulation), design and architecture, delivery roadmap |
 | [**User journeys**](product/Suci_User_Journeys.md) | How analysts, policy owners, curators, compliance, agents, administrators and examiners use Sūci, with the AI |
+| [**Test strategy**](product/Suci_Test_Strategy.md) | Test levels, test data, conformance kits, leakage suite, release gates (command-line Maven builds) |
 | [**Feature list**](product/Suci_Feature_List.md) | High-level features; an asterisk marks where Sūci is ahead of IBM, OpenText, Hyland, Box, M-Files |
 | [**Sprint plan**](product/Suci_Sprint_Plan.md) | Sprint 0 and sprints 1–36 (Jan 2027 – Jun 2028), releases R1–R5 |
 | [Logo proposals](brand/proposals/README.md) | Six logo proposals; **F (Books in a DAG) chosen** |
@@ -28,6 +29,7 @@
 | [suci-ui](https://github.com/suci-platform/suci-ui) | FastAPI back-end-for-frontend, Rachana Sutras, Drishti Elements | skeleton |
 | [suci-ml](https://github.com/suci-platform/suci-ml) | Stateless model workers over gRPC | skeleton |
 | [suci-packs](https://github.com/suci-platform/suci-packs) | Regulatory Readiness Packs (EU, US, Canada) | skeleton |
+| [suci-testdata](https://github.com/suci-platform/suci-testdata) | Test ontology (with ERM), Bank of Example, golden scenarios, public-source manifest, scale generator | 0.1.0.dev0 |
 
 ## Layout
 

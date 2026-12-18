@@ -197,7 +197,7 @@ The Grand Library separates **where a document lives** (its Call Number, which a
 | **Library** | Root tenant (`O=BMO`) | Owns everything below it |
 | **Wing / Floor** | Top organisational unit (`OU=Finance`) | Main security boundary and base ontology |
 | **Stack / Aisle** | Nested OU (`OU=Policy`) | Inherits ACLs and ontologies |
-| **Call Number** | Canonical LDAP DN | Permanent address of a Volume |
+| **Call Number** | Canonical LDAP DN | Permanent address of a Volume. **A document is exactly one Volume at exactly one Call Number**: it belongs to one node only. Shelves *refer* to documents and never own them, so a document can be on many Shelves while living in one place |
 | **Volume** | Logical document (`DOC=…`) | Identity across all Editions |
 | **Edition** | Immutable version (`VER=@N`) | Signed, hashed, linked by `supersedes` |
 | **Card Catalog / Catalog Card** | PostgreSQL index / per-Edition record | Metadata, chunks, vectors, provenance |
@@ -330,10 +330,12 @@ Separate Libraries per jurisdiction or legal entity, each with its own lake, key
 | F-EXT-02 | Tier 2 classical NLP (GLiNER, spaCy EntityRuler) through ONNX or Python workers | R2 |
 | F-EXT-03 | Tier 3 schema-constrained LLM, optional and budgeted | R2 |
 | F-ONT-01 | LinkML → OWL / SHACL / Pydantic; bound at O=, OU=, DOC= or VER= level | R2 |
+| F-ONT-04 | **Several ontologies on one document at once:** bindings add up down the tree (a Volume can carry the bank ontology, the ERM ontology and FIBO together). An Edition is validated against the shapes of **every** ontology that applies, and its facts are typed in all of them. A conflict between ontologies (e.g. two incompatible cardinalities) is reported when the binding is made, not discovered at ingestion | R2 |
 | F-ONT-02 | SHACL gate; failures go to the Hold Shelf | R2 |
 | F-KG-01 | Three tiers of named graphs, multi-graph routing (§8.6) | R2 |
 | F-SRCH-01 | Hybrid retrieval: BM25 + vector + graph expansion, RRF fusion, supersession filter | R2 |
 | F-SHELF-01 | Static, dynamic (SPARQL rule), hybrid and Study Table Shelves; rules re-evaluated on change | R3 |
+| F-SHELF-02 | **Focus groups across many nodes and many ontologies:** a Shelf gathers any nodes (Volumes, Stacks, Wings, from anywhere in the Directory) into one knowledge subgraph that can be viewed and queried together (SPARQL, search, the Reference Librarian). Its members can be chosen by node, by rule, or **by ontology** (e.g. "everything bound to the ERM ontology and to FIBO under `ou=Risk`"). An **ontology lens** (one or several ontologies) shows the subgraph through those vocabularies only. Always within the reader's Library Card and `as_of` | R3 |
 | F-ROOM-01 | Reading Room: Shelf list, subgraph canvas, Reference Librarian | R3 |
 | F-DIFF-01 | Semantic Edition Diff: text, triples, numbers | R3 |
 | F-REC-01 | Cross-Shelf recommendations by shared LEIs, ISINs, controls (ACL-filtered) | R3 |
@@ -674,7 +676,8 @@ Shelves, shelf members and ontology bindings stay as in v2.0. Each also gains `v
 
 - **Tier A, Edition graphs** (`urn:dn:…`): exact triples + PROV-O per Edition. Never changed.
 - **Tier B, Domain KGs** (`urn:kg:…`): `fibo-counterparty`, `regulatory-controls`, `obligations`, `policy-lineage`, `facts`. They receive validated slices from many Editions.
-- **Tier C, Shelf subgraphs** (`urn:focus:…`): a virtual union, or materialised for large Shelves.
+- **Tier C, Shelf subgraphs** (`urn:focus:…`): the union of the member nodes' graphs (any number of nodes, from anywhere in the Directory), virtual, or materialised for large Shelves. A Shelf may also carry an **ontology lens** (F-SHELF-02), and every query on it is scoped by the reader's Library Card and `as_of`.
+- **Graph IRIs:** an Edition graph is `urn:dn:` + the Call Number, percent-encoded (a space is `%20`, as RFC 3987 requires) + `@N`, e.g. `urn:dn:cn=Basel%20III,ou=Credit%20Risk,o=Bank@3`.
 - **Per-hop ACL rewriting:** the SPARQL rewriter adds the caller's permitted named graphs to *every* triple pattern and property path step, not only to the first one.
 - **Ontology Editions:** `owl:versionIRI` per ontology Edition. Bindings point to an Edition, so the as-of schema is exact.
 
