@@ -90,7 +90,65 @@ PostgreSQL 17, default settings, one laptop in Docker. 2,001,021 nodes: 1 Librar
 
 The 10 million-vertex graph benchmark and the R1 gate (1 million Editions) will measure the real tables under load.
 
-## 6. Consequences
+## 6. Speed: construction, traversal, visualisation and query
+
+The owner's key requirement: **very fast** graph construction, traversal, visualisation and query. Measured on the real Sūci schema
+(`suci.rdf_quads`, 16 hash partitions, 4 indexes), PostgreSQL 17 on one laptop in Docker (`shared_buffers` 1 GB). The graph: 1 million vertices
+(700,000 counterparties in ownership trees, 300,000 exposures), **3.1 million quads** in 100 named graphs. Every query is limited to the
+80 graphs the reader may see.
+
+| Operation | Measured | What it tells us |
+|---|---|---|
+| Dictionary: 1 million IRIs (hash computed in SQL) | 3.6 s | ~280,000 terms/s; computing the hash in Java instead saves most of it |
+| **Construction, incremental** (insert into the live, indexed table) | 3.1M quads in 22.8 s | ~136,000 quads/s: right for steady ingestion |
+| **Construction, bulk** (load unindexed, then build the 4 indexes) | 3.1M quads in 3.7 s (load 1.1 s + indexes 2.6 s) | **~830,000 quads/s, 6× faster**: right for initial and large loads |
+| Storage | 786 MB for 3.1M quads with 4 indexes | ~250 bytes per quad including indexes |
+| One hop out: everything about a vertex | 0.8 ms | |
+| One hop in: direct subsidiaries | 0.9 ms | |
+| Ownership chain to the ultimate parent (recursive, scoped every hop) | 1.6 ms | |
+| Everything a top entity owns, 3 levels down | 30 ms (66 entities) | |
+| **Visualisation:** 2-hop neighbourhood with labels, capped at 500 edges | 2.3 ms | |
+| One group's exposures (3-level ownership, then exposures) | **954 ms → 10 ms → 6 ms** | See rule 2 below: how the scope is passed decides the plan |
+| Whole-graph analytic pattern (4-way join over all exposures) | 1.4 s | Fine for analytics; too slow for interactive screens → Graph Lens (below) |
+
+**Estimates for the 10 million-vertex target** (about 30–50 million quads; scaled from the figures above, **to be confirmed** by the R2
+benchmark):
+- bulk construction about 1 minute;
+- incremental ingestion at about 130,000 quads/s;
+- 8–13 GB on disk;
+- anchored traversals still in milliseconds, because they are index lookups whose cost depends on the result size, not the graph size.
+
+### Rules for the PostgreSQL graph provider
+
+1. **Two construction paths.**
+   - *Steady:* Editions are added in the catalogue transaction.
+   - *Bulk* (initial loads, rebuilds, large packs): binary `COPY` into an unindexed staging table; terms resolved by their 16-byte hash in
+     one set operation; then indexes built and the data switched in.
+
+   Hashes are computed in Java, in parallel, before the data reaches the database.
+2. **The compiler emits plans PostgreSQL cannot get wrong.**
+   - The reader's scope is passed as an inline array of graph ids, never through a table the planner cannot see into.
+   - Traversals compile to one index lookup per hop (`LATERAL`), with a bound depth.
+   - Plans are custom per query (`plan_cache_mode = force_custom_plan`).
+
+   This is what turned 954 ms into 6 ms.
+3. **Visualisation streams and expands.**
+   - The server returns a capped neighbourhood (for example 500 edges) in milliseconds; the user expands a node on click.
+   - Above a threshold, nodes are grouped by type or community (level of detail).
+   - Layout and drawing run on the GPU in the browser (WebGL), so tens of thousands of nodes stay smooth.
+   - The library is chosen in S9, after a licence check.
+4. **Graph Lens: an in-memory traversal engine** (innovation, R2), for whole-graph and many-hop questions:
+   - **Structure:** each server keeps a compressed adjacency (CSR) of the current graph. Each edge carries its graph id, so the reader's
+     scope is a bitset check per hop.
+   - **Loading:** it is built from PostgreSQL by one bulk scan.
+   - **Freshness:** it is kept current from the graph outbox positions and cache epochs (ADR-018).
+   - **Balancing:** it is split across the cluster by rendezvous hashing (ADR-022).
+   - **Size:** at 50 million edges, roughly 300–400 MB per full copy *(estimate)*.
+   - **Speed:** breadth-first traversal over millions of edges per second *(to be measured)*.
+   - **Correctness:** PostgreSQL stays the source of truth, and the Lens answers only what the conformance kit and the leakage suite prove
+     equal.
+
+## 7. Consequences
 
 - **One technology to run in R1 and R2:** PostgreSQL holds the Directory, the catalogue, access control, cluster coordination and the
   graph. Fewer moving parts suits banks' change processes.
@@ -106,4 +164,4 @@ The 10 million-vertex graph benchmark and the R1 gate (1 million Editions) will 
   http://www.mail-archive.com/dev@age.apache.org/msg08098.html
 - Azure Database for PostgreSQL 17 and AGE (Microsoft Q&A, March 2026):
   https://learn.microsoft.com/en-ca/answers/questions/5817689/unable-to-enable-apache-age-extension-on-azure-pos
-- Measurements in §5: run by the Sūci team on PostgreSQL 17 (pgvector image), 18 December 2026.
+- Measurements in §5 and §6: run by the Sūci team on PostgreSQL 17 (pgvector image), 18 December 2026.

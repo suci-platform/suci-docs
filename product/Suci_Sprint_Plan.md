@@ -65,9 +65,9 @@
 | Sprint | Scope | Features |
 |---|---|---|
 | S7 | LinkML → OWL/SHACL pipeline; ontology Editions; **ontology association to nodes** (bindings at O=/OU=/DOC=/VER=, inherited, bitemporal): API and `ontology-bindings` screen, with impact preview | F-ONT-01, F-ONT-03 |
-| S8 | SHACL gate + Hold Shelf; PostgreSQL graph provider (SPARQL → SQL through the Graph SPI); Edition graphs (Tier A) with PROV-O | F-ONT-02, F-KG-01 |
+| S8 | SHACL gate + Hold Shelf; PostgreSQL graph provider (SPARQL → SQL through the Graph SPI; per-hop index plans, inline scope); **bulk graph loader** (binary COPY, hashes in Java, indexes after); Edition graphs (Tier A) with PROV-O | F-ONT-02, F-KG-01 |
 | S9 | Multi-graph routing to Domain KGs (Tier B); per-hop ACL SPARQL rewriter; **graph query API** (`POST /graph/query`, SPARQL, scoped), MCP `query_graph` and the `graph-explorer` screen; `suci-ml` Tier 2 (GLiNER via ONNX/gRPC) | F-KG-01, F-SEC-03, F-EXT-02 |
-| S10 | Facts as data (typed quantities, document tables in the lake); Tier 3 LLM gateway with budgets | F-KNW-02, F-EXT-03 |
+| S10 | Facts as data (typed quantities, document tables in the lake); Tier 3 LLM gateway with budgets; **Graph Lens** (in-memory CSR traversal per server, scope as bitset, kept fresh from the outbox); graph-explorer on WebGL with expand-on-click and level of detail | F-KNW-02, F-EXT-03 |
 | S11 | Hybrid search (BM25 extension + pgvector + graph expansion, RRF); Iceberg parity through the `suci-lake` parity kit | F-SRCH-01, F-SEC-02 |
 | S12 | Events + change feed; basic model cards and Library Exam harness (for OSFI E-23) | F-EVT-01, F-AI-04 (basic) |
 
