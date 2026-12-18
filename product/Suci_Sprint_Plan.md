@@ -50,7 +50,7 @@
 | Sprint | Scope | Features |
 |---|---|---|
 | S1 | DN parser, ltree schema, `library_nodes`; `suci.yaml`; SBOM and licence scan in the Maven build · **done** | F-DIR-01, F-OPS-01 |
-| S2 | Bitemporal `library_acl_history`; Library Card scope (ALLOW − DENY) with `as_of`; Entra ID / OIDC login | F-DIR-02/03, F-SEC-01 |
+| S2 | Bitemporal `library_acl_history`; Library Card scope (ALLOW − DENY) with `as_of` · **done**; Entra ID / OIDC login (next) | F-DIR-02/03, F-SEC-01 |
 | S3 | Editions in `suci-lake` (Delta); SHA-256 + ML-DSA/Ed25519 signing; per-Edition envelope keys (KMS stub) | F-LAKE-01/02, F-PRIV-01 (keys) |
 | S4 | Receiving Dock saga + outbox; Tier 1 extraction (frontmatter, tables, regex, Aho-Corasick); SSE progress | F-DOCK-01, F-EXT-01 |
 | S5 | Object Lock / audit-trail mode; Java MCP skeleton (`search_catalog`, `get_edition`); REST v1 (stacks: browse, create, move; acquisitions: upload to a node; editions) | F-LAKE-03, F-MCP-01, F-API-01 |
@@ -123,7 +123,7 @@ The cluster is built from the start, not added at the end. Every sprint's work m
 
 | Sprint | Clustering work |
 |---|---|
-| S2 | `cluster_members` (heartbeats), `cluster_leases` with fencing tokens; health endpoints; the cluster test kit (3 nodes in containers) |
+| S2 | `cluster_members` (heartbeats), `cluster_leases` with fencing tokens · **done**; SWIM gossip, rendezvous auto-balancing, cluster map, UI failover client (ADR-022) · **done**; health endpoints and the 3-container cluster kit (next) |
 | S3 | Lake commits under concurrency: Delta commit coordinator on PostgreSQL, Iceberg JDBC/REST catalog; conflict retry |
 | S4 | Dock saga steps on the SKIP LOCKED work queue; SSE progress as stored events (`Last-Event-ID`) |
 | S5 | Idempotency keys on REST and MCP mutations; catalog position (LSN) for read-your-writes |
@@ -141,7 +141,7 @@ The cluster is built from the start, not added at the end. Every sprint's work m
 
 | Sprint | Work |
 |---|---|
-| S2 | Principals, groups, roles, permissions, scoped bitemporal role assignments; effective access = (ALLOW + role grants) − DENY, as of any date |
+| S2 | Principals, groups, roles, permissions, scoped bitemporal role assignments; effective access = (ALLOW + role grants) − DENY, as of any date · **done** |
 | S3 | Separation-of-duties rules; administrators without content access; audit log of every admin action |
 | S5 | Management REST API for people, roles and assignments; `suci-admin` CLI |
 | S6 | Admin UI v1: people, roles and assignments, Directory |

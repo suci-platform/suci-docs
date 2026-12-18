@@ -880,6 +880,25 @@ The **cluster test kit** runs from R1. Three nodes, a PostgreSQL instance and an
 pauses a node during ingestion, sealing and queries, then checks for no lost or duplicated Edition, receipt or effect, no leak during an
 epoch change, and one Merkle log. This is how the cluster targets in §7.2 are proven.
 
+
+#### Gossip, auto-balancing and cluster-aware clients (ADR-022)
+
+The cluster **heals and balances itself**. Members come and go at any time, and failures are expected, not exceptional.
+
+| Mechanism | How it works | Why |
+|---|---|---|
+| **Gossip (SWIM)** | Each protocol period (about 500 ms), a member pings one peer, chosen round-robin from a shuffled list. Its view travels with the ping. With no answer, it asks 3 other peers to ping on its behalf; still no answer: **SUSPECT**; after the suspicion timeout: **DEAD**. A member that hears itself suspected **refutes** it by raising its incarnation number. A member that leaves says so (**LEFT**) and is never suspected | Failures are detected in seconds, on every member, without the database. One bad network link does not condemn a healthy server. Load per member stays constant however large the cluster |
+| **Auto-balancing (weighted rendezvous hashing)** | Background work is split into partitions: ingestion, embedding, outbox relays, Shelf rule evaluation. Each partition is owned by the member with the highest weighted hash score; weight = capacity. Every member computes the same owners from its view, with no coordinator | A join moves only about 1/N of the partitions, all to the new member. A leave moves only the leaver's. A bigger server takes proportionally more. Suspect members keep their work until declared dead, so a slow link does not cause churn |
+| **The database still decides** | Ownership from gossip is a *hint*. The owner then takes the partition's lease in PostgreSQL with a **fencing token**; a write with an old token is refused | A network partition can never produce two writers. Gossip makes the cluster fast; the database keeps it correct |
+| **Cluster map for clients** | Every member serves `GET /api/v1/cluster`: epoch, members, address, zone, load, suspect, draining. It is pushed on the event stream, and every response carries `Suci-Cluster-Epoch` | The UI, MCP agents and SDKs discover new members and drop departed ones **automatically**, with no load balancer configuration |
+| **Client failover** | The UI's back end (`suci-ui/app/cluster.py`) chooses by the **power of two choices** on reported load, preferring its own zone. A server that refuses connections, times out or answers 502/503/504 gets a growing back-off, and the request goes elsewhere. **Writes are retried with the same `Idempotency-Key`**, so a retry is never applied twice. Event streams resume with `Last-Event-ID` | Users do not notice a server dying. Load spreads without herding everyone onto the one idle server |
+| **Affinity** | Optional: a key (e.g. a Reading Room session) is routed to its rendezvous owner, so the owner's caches stay warm. If that owner fails, the key moves to the next owner | Warm caches without sticky sessions |
+| **Draining** | An operator or a rolling upgrade marks a member *draining*. It finishes its work, takes no new requests, hands its partitions over, then leaves | Zero-downtime upgrades and scale-in |
+
+Both the server and the client compute the same rendezvous hash: 64-bit FNV-1a with a SplitMix64 finaliser. A Java test and a Python test pin
+the same value, so the two can never disagree. The gossip is tested on a simulated network with message loss, crashes, partitions,
+restarts, joins and leaves.
+
 ### 8.15 Architecture Decision Records
 
 | ADR | Decision | Status |
@@ -904,6 +923,7 @@ epoch change, and one Merkle log. This is how the cluster targets in §7.2 are p
 | ADR-019 | **One full schema file, no migrations, everything in the schema `suci` (never `public`):** `db/suci-schema.sql` builds the whole database from empty; a schema change is a new database built from the file, then filled from the lake or by copy | Accepted (owner directive) |
 | ADR-020 | **The graph in PostgreSQL by default (Release 1, up to 10M vertices)** (dictionary-encoded RDF quads in schema `suci`, no extra extension); **switchable by configuration** (`graph.provider` in `suci.yaml`) to **plugins** (their own jars and class loaders, in `graph.plugins-dir`): Neo4j, Neptune, SPARQL stores; access and as-of are decided by Sūci, never by the store (§8.6) | Accepted (owner directive) |
 | ADR-021 | **No CI/CD automation:** builds, tests, the leakage suite, the SBOM and the licence scan run from the command line with Maven (`mvnw clean install`, `suci-platform/build_all.py`); effort goes to features | Accepted (owner directive) |
+| ADR-022 | **Gossip and auto-balancing:** SWIM-style gossip among servers for failure detection and load; weighted rendezvous hashing for partition ownership; a cluster map with epochs for clients, which fail over on their own. The database (leases with fencing tokens) stays the arbiter of anything that must be unique | **Accepted** |
 | ADR-017 | Every Java project builds with **Maven** (through the Maven wrapper `mvnw`, pinned Maven 3.9.12); no Gradle, Ant or Bazel | Accepted (owner directive) |
 
 ---
