@@ -506,7 +506,7 @@ For each regulation above, Sūci ships a **pack**: a versioned bundle of ontolog
 | Experience | `suci-ui` (BFF), external MCP clients, enterprise integration | Python FastAPI + Drishti Rachana + Drishti Elements; OpenAPI; Kafka; CMIS |
 | Core | Directory & Library Card, Receiving Dock, Classification Engine, Hybrid Query Router, Shelves & Reading Rooms, Trust Services, Records & Workflow, MCP Server | **Java 25** (virtual threads, structured concurrency, scoped values) |
 | Intelligence | `suci-ml` workers, Tier 3 LLM gateway, Library Exam | Python (stateless, gRPC) or ONNX Runtime in Java; LLM self-hosted or approved cloud |
-| Data & trust | Card Catalog, RDF store, lakehouse, keys | PostgreSQL 17+ (ltree, pgvector, BM25 extension); Oxigraph via a Graph SPI; **suci-lake** (Sūci's own lake library: Delta/Iceberg); KMS/HSM |
+| Data & trust | Card Catalog, RDF store, lakehouse, keys | PostgreSQL 17+ (ltree, pgvector, BM25 extension), which also holds the knowledge graphs by default; other graph stores (Neptune, SPARQL stores) by configuration through the Graph SPI; **suci-lake** (Sūci's own lake library: Delta/Iceberg); KMS/HSM |
 
 ### 8.2 Technology decisions
 
@@ -523,7 +523,7 @@ Three positions differ from v2.0:
 - FastAPI is a **back-end-for-frontend only**. It handles OIDC sessions, serves Rachana screens, and proxies the Rachana Data Protocol to the Java API. **No business logic or ACL decisions live in Python.**
 - Every screen is a **Rachana Sutra** (YAML), compiled to a ViewModel and painted by **Drishti Elements**. Look and feel come from the Drishti tokens (`drishti_tokens.css`); Sūci adds its logo and amber accent.
 
-**Graph: Oxigraph behind a Graph SPI.** Oxigraph is the default. A `suci-graph-spi` allows a larger RDF store (e.g. QLever, GraphDB, Stardog, Neptune) for billion-triple Libraries.
+**Graph: PostgreSQL by default, any store by configuration (ADR-020).** The graph is RDF quads in the `suci` schema, so there is one database, one transaction and one backup, and clustering comes free. `suci.yaml` can switch to Neptune or another SPARQL store through the Graph SPI (§8.6).
 
 ### 8.3 Module layout
 
@@ -531,7 +531,9 @@ Three positions differ from v2.0:
 suci/
 ├── suci-core/            Java 25 · DN parser, ltree, Library Card, bitemporal ACLs, walls
 ├── suci-lake/            Java 25 · Sūci's own lake library, seeded from Drishti Lake code (Delta ⇄ Iceberg), keys, Object Lock, signing
-├── suci-graph-spi/       Java 25 · Graph SPI + Oxigraph adapter, per-hop ACL SPARQL rewriter
+├── suci-graph-spi/       Java 25 · Graph SPI: RDF model, query algebra, provider contract, scope rewriter
+├── suci-persistence/     Java 25 · all PostgreSQL code: pool (schema suci), the schema file, stores, PostgreSQL graph provider
+├── suci-graph-neptune/   Java 25 · Neptune provider (R2); other SPARQL-store providers alike
 ├── suci-ontology/        Java 25 · ontology inheritance, SHACL gate, ontology Editions
 ├── suci-dock/            Java 25 · ingestion saga, outbox, Tier 1 extraction
 ├── suci-query/           Java 25 · hybrid router, RRF, claim grounding
@@ -653,6 +655,49 @@ Shelves, shelf members and ontology bindings stay as in v2.0. Each also gains `v
 - **Per-hop ACL rewriting:** the SPARQL rewriter adds the caller's permitted named graphs to *every* triple pattern and property path step, not only to the first one.
 - **Ontology Editions:** `owl:versionIRI` per ontology Edition. Bindings point to an Edition, so the as-of schema is exact.
 
+#### Where the graph is stored, and how to switch (ADR-020)
+
+The graph is **RDF** wherever it is stored, so OWL ontologies, SHACL shapes and PROV-O provenance mean the same in every store. By
+default it lives in **PostgreSQL**, in the `suci` schema. It needs no extension; `ltree` holds Call Numbers, not edges.
+
+| Table | Holds | Scale design |
+|---|---|---|
+| `rdf_terms` | every IRI, literal, blank node and quoted triple, once | looked up by a 128-bit hash, whatever the length |
+| `rdf_graphs` | every named graph (Edition, domain, Shelf) with its Directory path | access and the Time Machine are decided per graph |
+| `rdf_quads` | statements as four 64-bit ids, with transaction time for domain graphs | about 70 bytes a row; SPO, POS and OSP covering indexes; 16 hash partitions by graph |
+| `graph_outbox`, `graph_positions` | every change in order; how far each store has applied them | feeds a non-PostgreSQL store; read-your-writes by position |
+
+The abstraction lives in `suci-graph-spi`:
+
+- **`Term`, `Quad`:** the RDF model. Every statement is in a named graph.
+- **`QueryPlan`:** Sūci's SPARQL 1.1 algebra. SPARQL text is parsed once, centrally (Apache Jena ARQ), into this form.
+- **The scope rewriter:** restricts every pattern and every property-path step to the caller's `GraphScope`. The scope is the graphs the
+  Library Card permits **and** that are visible at `asOf`, both decided in the catalog. Only then does a provider see the plan:
+  - PostgreSQL compiles it to SQL;
+  - Neptune and other SPARQL stores receive it serialised back to SPARQL.
+  
+  So **access control and the Time Machine never depend on the store**. As a second check, providers also enforce the scope themselves
+  and refuse an unscoped pattern.
+- **`GraphProvider`, `GraphStore`, `GraphReader`, `GraphWriter`:** chosen by `graph.provider` in `suci.yaml`, with the provider's own
+  `options` checked against its declared settings.
+  - Writes are idempotent (`changeId`) and fenced (the graph-writer lease token).
+  - `GraphCapabilities` says what a store can do: same transaction as the catalog, history, property paths, RDF-star, maximum scope size,
+    functions. Sūci refuses a plan a store cannot run before it is sent.
+- **Switching store:** build the new store, then rebuild it from Sūci Lake (every Edition graph is kept there) and the domain-graph history.
+  Check it with the conformance kit, set `graph.provider`, and restart the nodes one by one.
+- **Graph conformance kit:** the same cases must give the same answers on every provider, as with Sūci Lake's parity kit. The leakage
+  suite runs on every provider too. A provider is supported only when both pass.
+
+**Billions of statements.** PostgreSQL holds and indexes billions of rows well, and every Sūci query is cut down by its scope. It is weaker
+than a dedicated engine at unbounded property paths and very large analytic joins. Sūci's answers, in order:
+1. The scope and covering indexes keep most queries to a few index ranges.
+2. Read replicas serve reads.
+3. Citus, a PostgreSQL extension, shards `rdf_quads`.
+4. Materialised Shelf graphs serve the heaviest workloads.
+5. A Library that outgrows all of these switches to Neptune or QLever by configuration.
+
+Benchmarks at 1 billion and 5 billion statements (FIBO-shaped data) run in S8–S10. **No scale claim is made before they pass.**
+
 ### 8.7 Ingestion: the Receiving Dock saga
 
 <p align="center"><img src="images/06-ingestion-saga.svg" alt="Ingestion saga" width="100%"></p>
@@ -739,7 +784,7 @@ See §6.4 for the rings. Key mechanisms:
 ### 8.14 Deployment
 
 - **Topologies:** an active-active cluster of Sūci Server nodes in every region (§8.16), single region (pilot) → active/passive multi-region (GA) → federated Libraries per jurisdiction (post-GA, F-FED-01).
-- **Packaging:** containers and Helm charts; `docker-compose` for development (PostgreSQL + pgvector, Oxigraph, MinIO, Iceberg REST catalog, Kafka).
+- **Packaging:** containers and Helm charts; `docker-compose` for development (PostgreSQL + pgvector, MinIO, Iceberg REST catalog, Kafka).
 - **Environments:** self-hosted on-premises, customer cloud (AWS, Azure, GCP), with Canadian and EU regions supported for residency.
 
 ### 8.16 Clustering: active-active Sūci Server nodes
@@ -768,7 +813,7 @@ flowchart LR
 | **Singleton jobs** | Retention and disposition sweeps, Merkle-log sealing, time-stamping and outbox relay partitions run under **leases** (`cluster_leases`) with a **fencing token**. A write carrying an older token is refused, so a paused node that wakes up cannot cause split-brain. |
 | **Answer Receipts** | Any node signs a receipt and appends it with a sequence number from PostgreSQL. The Merkle-log lease holder seals batches (default every second) into the signed tree head and time-stamps it. There is one order and one log, whichever node answered. |
 | **Lake commits** | Editions are new files, so writers do not collide. Table commits go through Sūci Lake's optimistic commit: Iceberg through its catalog (REST or JDBC on the same PostgreSQL), Delta through a PostgreSQL-backed commit coordinator. A conflict is retried, never lost. Writes are partitioned by Stack to keep conflicts rare. |
-| **Graph store** | Through the Graph SPI. Embedded Oxigraph allows one process per store, so in a cluster it runs as a **server**. Its writes are applied in order by the graph-writer lease holder, from the queue, and any node reads over HTTP. Libraries that need a writable cluster use a clustered RDF store through the same SPI (ADR-010; candidates to verify in R2). |
+| **Graph store** | With the default PostgreSQL provider, the graph is in the catalog database: every node reads and writes it like any table, in the same transaction as the catalog. With another provider (Neptune, a SPARQL store), changes go to `graph_outbox` in the catalog transaction and the graph-writer lease holder applies them in order, with its fencing token; any node reads over HTTP. Libraries that need a writable cluster use a clustered RDF store through the same SPI (ADR-010; candidates to verify in R2). |
 | **Caches** | Library Card scopes, ACLs and ontology Editions are cached per node and keyed by **epoch**. A change bumps the epoch in PostgreSQL and notifies every node (`LISTEN/NOTIFY`). A node that misses a notification still checks the epoch on read, so **a cache never grants access that was revoked**. |
 | **Sessions** | No server-side session. OIDC access tokens are verified by every node. The UI's session is a signed, encrypted cookie, so any UI instance serves any user. |
 | **Retries** | Every mutating REST and MCP call takes an **idempotency key**, stored with its result. When the UI retries on another node after a failure, the call takes effect once. |
@@ -786,7 +831,7 @@ epoch change, and one Merkle log. This is how the cluster targets in §7.2 are p
 | ADR | Decision | Status |
 |---|---|---|
 | ADR-001 | Java 25 core; Python only for UI BFF and stateless ML | Accepted (v2.0, amended) |
-| ADR-002 | Oxigraph over Apache AGE for native RDF/SPARQL/SHACL | Accepted; now behind a Graph SPI (ADR-010) |
+| ADR-002 | RDF/SPARQL/SHACL as the graph model, not a property graph (Apache AGE) | Accepted; the store is chosen by ADR-020 |
 | ADR-003 | Pluggable Delta / Iceberg | Accepted; implemented in `suci-lake` (ADR-008) |
 | ADR-004 | Zero-LLM-first extraction waterfall | Accepted |
 | ADR-005 | Virtual Shelves, no duplication | Accepted |
@@ -794,15 +839,16 @@ epoch change, and one Merkle log. This is how the cluster targets in §7.2 are p
 | ADR-007 | MCP server in Java (official SDK) | **Accepted** (owner decision, Dec 2026) |
 | ADR-008 | Sūci's own lake library `suci-lake`, seeded by copying Drishti Lake code; no dependency on Drishti Lake | **Accepted** (owner decision, Dec 2026) |
 | ADR-009 | UI = FastAPI BFF + Rachana Sutras + Drishti Elements | Accepted (owner directive) |
-| ADR-010 | Graph SPI with Oxigraph default | Proposed |
+| ADR-010 | Graph SPI | Accepted; the default and the switch are ADR-020 |
 | ADR-011 | Per-hop ACL SPARQL rewriting | Proposed |
 | ADR-012 | Bitemporal model for ACLs, bindings and Shelves | Proposed |
 | ADR-013 | Crypto-shredding for erasure on immutable storage | Proposed |
 | ADR-014 | Hybrid post-quantum signatures (ML-DSA + Ed25519) | Proposed |
 | ADR-015 | Lake as the single source of truth; catalog and graphs are rebuildable projections | Proposed |
 | ADR-016 | Real BM25 (extension) instead of `tsvector` ranking | Proposed |
-| ADR-018 | Active-active symmetric cluster; coordination only through PostgreSQL (queue with SKIP LOCKED, leases with fencing tokens, epochs with LISTEN/NOTIFY); Oxigraph as a server behind the Graph SPI in a cluster (§8.16) | Accepted (owner directive) |
+| ADR-018 | Active-active symmetric cluster; coordination only through PostgreSQL (queue with SKIP LOCKED, leases with fencing tokens, epochs with LISTEN/NOTIFY); the graph in PostgreSQL, or another store fed in order from the graph outbox (§8.16) | Accepted (owner directive) |
 | ADR-019 | **One full schema file, no migrations, everything in the schema `suci` (never `public`):** `db/suci-schema.sql` builds the whole database from empty; a schema change is a new database built from the file, then filled from the lake or by copy | Accepted (owner directive) |
+| ADR-020 | **The graph in PostgreSQL by default** (dictionary-encoded RDF quads in schema `suci`, no extra extension); **switchable by configuration** (`graph.provider` in `suci.yaml`) to Neptune or a SPARQL store through the Graph SPI; access and as-of are decided by Sūci, never by the store (§8.6) | Accepted (owner directive) |
 | ADR-017 | Every Java project builds with **Maven** (through the Maven wrapper `mvnw`, pinned Maven 3.9.12); no Gradle, Ant or Bazel | Accepted (owner directive) |
 
 ---
@@ -869,7 +915,7 @@ The sprint-by-sprint breakdown is in the [Sūci sprint plan](Suci_Sprint_Plan.md
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| RDF store scale at 1B+ triples | Query latency, rebuild time | Graph SPI (ADR-010); materialised Shelf graphs; benchmarks from R2 |
+| Graph scale at billions of statements in PostgreSQL | Deep property paths and large analytic joins are slower than in a dedicated engine | Dictionary encoding, covering indexes, hash partitions; the scope cuts every query to the permitted graphs; read replicas; Citus to shard PostgreSQL; Shelf graphs; and the switch to Neptune or QLever by configuration. **Benchmark at 1B and 5B statements in S8–S10 before any claim** |
 | Bitemporal model complexity | Slower delivery, subtle bugs | Build in R1 when cheap; property-based tests for as-of queries |
 | LLM non-determinism weakens replay | Receipts replay evidence but not identical wording | Pinned models, greedy decoding where possible; replay guarantees **evidence**, records the original text |
 | Regulatory interpretation errors | Mis-selling, compliance risk | Compliance review of every pack; *(verify)* items resolved before GA |

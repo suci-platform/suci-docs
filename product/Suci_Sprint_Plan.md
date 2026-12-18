@@ -61,7 +61,7 @@
 | Sprint | Scope | Features |
 |---|---|---|
 | S7 | LinkML → OWL/SHACL pipeline; ontology bindings at O=/OU=/DOC=/VER=; ontology Editions | F-ONT-01, F-ONT-03 |
-| S8 | SHACL gate + Hold Shelf; Graph SPI + Oxigraph adapter; Edition graphs (Tier A) with PROV-O | F-ONT-02, F-KG-01 |
+| S8 | SHACL gate + Hold Shelf; PostgreSQL graph provider (SPARQL → SQL through the Graph SPI); Edition graphs (Tier A) with PROV-O | F-ONT-02, F-KG-01 |
 | S9 | Multi-graph routing to Domain KGs (Tier B); per-hop ACL SPARQL rewriter; `suci-ml` Tier 2 (GLiNER via ONNX/gRPC) | F-KG-01, F-SEC-03, F-EXT-02 |
 | S10 | Facts as data (typed quantities, document tables in the lake); Tier 3 LLM gateway with budgets | F-KNW-02, F-EXT-03 |
 | S11 | Hybrid search (BM25 extension + pgvector + graph expansion, RRF); Iceberg parity through the `suci-lake` parity kit | F-SRCH-01, F-SEC-02 |
@@ -124,10 +124,12 @@ The cluster is built from the start, not added at the end. Every sprint's work m
 | S4 | Dock saga steps on the SKIP LOCKED work queue; SSE progress as stored events (`Last-Event-ID`) |
 | S5 | Idempotency keys on REST and MCP mutations; catalog position (LSN) for read-your-writes |
 | S6 | UI: stateless BFF (signed cookie session), several nodes with failover and retry |
-| S8 | Oxigraph as a server; graph writes in order under the graph-writer lease |
+| S8 | PostgreSQL graph provider (graph in the catalog transaction); the graph outbox and its fenced, in-order writer for other providers |
 | S10 | ACL and scope caches keyed by epoch with `LISTEN/NOTIFY`; leakage suite run during epoch changes |
 | S16 | Answer Receipts from any node; Merkle-log sealing under its lease |
 | S21 | Rolling upgrades and drain; a schema change by building a new database from the full schema file and switching to it (ADR-019); chaos tests: kill and pause nodes |
+| S9–S10 | Graph scale benchmark: 1B and 5B statements in PostgreSQL (load rate, 1–3 hop latency, property paths, under scope); graph conformance kit |
+| S12 | Neptune provider (`suci-graph-neptune`) passes the conformance kit and the leakage suite |
 | S24 | GA proof: the cluster targets of §7.2 at the scale targets, before multi-region |
 
 ## Every sprint
