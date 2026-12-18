@@ -41,11 +41,15 @@
 
 ---
 
+> **Builds.** There is no CI/CD automation (ADR-021). Every build, the tests, the leakage suite, the SBOM and the licence scan run from the
+> command line with Maven (`./mvnw clean install`, or `python3 suci-platform/build_all.py` for the whole platform). A sprint is done when
+> that build is green on JDK 25.
+
 ## R1 Alpha: Foundation (sprints 1–6, January–March 2027)
 
 | Sprint | Scope | Features |
 |---|---|---|
-| S1 | DN parser, ltree schema, `library_nodes`; `suci.yaml`; CI pipeline, SBOM, licence scan | F-DIR-01, F-OPS-01 |
+| S1 | DN parser, ltree schema, `library_nodes`; `suci.yaml`; SBOM and licence scan in the Maven build · **done 18 Dec 2026** | F-DIR-01, F-OPS-01 |
 | S2 | Bitemporal `library_acl_history`; Library Card scope (ALLOW − DENY) with `as_of`; Entra ID / OIDC login | F-DIR-02/03, F-SEC-01 |
 | S3 | Editions in `suci-lake` (Delta); SHA-256 + ML-DSA/Ed25519 signing; per-Edition envelope keys (KMS stub) | F-LAKE-01/02, F-PRIV-01 (keys) |
 | S4 | Receiving Dock saga + outbox; Tier 1 extraction (frontmatter, tables, regex, Aho-Corasick); SSE progress | F-DOCK-01, F-EXT-01 |

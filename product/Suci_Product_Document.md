@@ -135,7 +135,7 @@ The first five come from the v2.0 charter; the last two were added after the 202
 | **Policy Owner** | Keep the policy current, attested and consistent | Gets Impact Ripple tasks, Contradiction Radar findings, re-certification reminders and attestation coverage |
 | **Data / Ontology Curator** | Govern FIBO slices, hierarchies, obligations | Writes LinkML schemas, accepts ontology co-pilot proposals, watches graph health |
 | **Enterprise Architect** | Sovereignty, open formats, scale, integration | Deploys on Delta or Iceberg, integrates Entra ID, Kafka and SIEM, federates Libraries by region |
-| **CISO / Security** | Provable zero leakage, privileged-access control | Reviews leakage CI reports, break-glass logs, recertification, probe alerts |
+| **CISO / Security** | Provable zero leakage, privileged-access control | Reviews leakage-suite reports, break-glass logs, recertification, probe alerts |
 | **Model Risk Validator** | Validate Sūci's own AI | Reads model cards and Library Exam results; approves model changes |
 | **Regulator / Auditor** (external) | Scoped, time-boxed evidence | Uses an Exam Room pinned to the exam reference date; receives signed evidence packages |
 | **Autonomous AI agent** | Typed, cited, ACL-safe answers | Calls `search_catalog` and `ask_reading_room` over MCP with its own Library Card |
@@ -178,7 +178,7 @@ This is the author's assessment of capability generally available in December 20
 
 ### 4.5 Why Sūci wins
 
-1. **Proof, not promises.** Time Machine, Answer Receipts, leakage tests in CI.
+1. **Proof, not promises.** Time Machine, Answer Receipts, leakage tests in every build.
 2. **One substrate.** Content, permissions, ontology, graph and AI in one engine, so nothing drifts out of sync.
 3. **Open at rest.** Customers keep Parquet and RDF, which shortens procurement, third-party-risk and exit-plan reviews (EBA, OSFI B-10).
 4. **Built for bank examinations.** Exam Room, evidence packages and Regulatory Readiness Packs for the EU, the US and Canada.
@@ -383,7 +383,7 @@ Separate Libraries per jurisdiction or legal entity, each with its own lake, key
 | F-SEC-09 | Admins cannot read content by default; **break-glass** with reason, expiry and review | R3 |
 | F-SEC-10 | Quarterly **access recertification**; unanswered grants expire | R3 |
 | F-SEC-11 | Classification labels (Public / Internal / Confidential / Restricted) follow content into graphs, vectors and answers; Microsoft Purview sync | R3 |
-| F-SEC-12 | **Adversarial leakage suite in CI**: 0 disclosures to release | R2 onward |
+| F-SEC-12 | **Adversarial leakage suite in every build** (`mvnw verify`): 0 disclosures to release | R2 onward |
 
 ---
 
@@ -892,6 +892,7 @@ epoch change, and one Merkle log. This is how the cluster targets in §7.2 are p
 | ADR-018 | Active-active symmetric cluster; coordination only through PostgreSQL (queue with SKIP LOCKED, leases with fencing tokens, epochs with LISTEN/NOTIFY); the graph in PostgreSQL, or another store fed in order from the graph outbox (§8.16) | Accepted (owner directive) |
 | ADR-019 | **One full schema file, no migrations, everything in the schema `suci` (never `public`):** `db/suci-schema.sql` builds the whole database from empty; a schema change is a new database built from the file, then filled from the lake or by copy | Accepted (owner directive) |
 | ADR-020 | **The graph in PostgreSQL by default (Release 1, up to 10M vertices)** (dictionary-encoded RDF quads in schema `suci`, no extra extension); **switchable by configuration** (`graph.provider` in `suci.yaml`) to **plugins** (their own jars and class loaders, in `graph.plugins-dir`): Neo4j, Neptune, SPARQL stores; access and as-of are decided by Sūci, never by the store (§8.6) | Accepted (owner directive) |
+| ADR-021 | **No CI/CD automation:** builds, tests, the leakage suite, the SBOM and the licence scan run from the command line with Maven (`mvnw clean install`, `suci-platform/build_all.py`); effort goes to features | Accepted (owner directive) |
 | ADR-017 | Every Java project builds with **Maven** (through the Maven wrapper `mvnw`, pinned Maven 3.9.12); no Gradle, Ant or Bazel | Accepted (owner directive) |
 
 ---
@@ -965,7 +966,7 @@ The sprint-by-sprint breakdown is in the [Sūci sprint plan](Suci_Sprint_Plan.md
 | Incumbents add similar features | Weaker differentiation | Speed on the three lead features; patents where suitable; deep bank references |
 | ColPali cost | Infrastructure spend | Only for pages classified as visual-heavy |
 | Python/Java boundary | Duplicate logic, security gaps | BFF holds no logic; ML workers have no storage or ACL access |
-| Proprietary licence vs. open-source dependencies | Compliance of the distribution | Licence scan in CI; keep dependencies to permissive licences (Apache-2.0, MIT, BSD, PostgreSQL) |
+| Proprietary licence vs. open-source dependencies | Compliance of the distribution | Licence scan in every Maven build; keep dependencies to permissive licences (Apache-2.0, MIT, BSD, PostgreSQL) |
 
 ### 10.2 Assumptions
 

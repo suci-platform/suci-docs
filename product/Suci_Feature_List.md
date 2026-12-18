@@ -31,7 +31,7 @@ but not a differentiator.
 | **Call Numbers:** every item at a directory path (LDAP DN) that carries its access rules; inherited, DENY wins | | R1 |
 | **Access checked at every graph hop**, not only at the first retrieval step (closes the "retrieval pivot" leak) | **\*** | R2 |
 | Access rules pushed into SQL and graph queries **before** ranking, so ranking never sees forbidden content | **\*** | R2 |
-| **Adversarial leakage suite in CI:** a release ships only with zero disclosures | **\*** | R2 on |
+| **Adversarial leakage suite in every build:** a release ships only with zero disclosures | **\*** | R2 on |
 | **Inference control and probe detection:** blocks reconstruction of restricted graph structure through repeated queries | **\*** | R4 |
 | **Agent Library Cards:** an agent acting for a person gets the *intersection* of both scopes; capability tokens for writes | **\*** | R4 |
 | Prompt-injection quarantine: untrusted text is tainted and never treated as an instruction | **\*** | R4 |
