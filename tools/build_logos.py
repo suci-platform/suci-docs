@@ -87,6 +87,39 @@ def mark_graph(dark=True):
     return s
 
 
+def mark_dagstack(dark=True):
+    """F · Books in a DAG: the simplest DAG, a triangle of three nodes with every edge pointing one way
+    (top -> left, top -> right, left -> right), and a stack of books inside it. The sink node, the answer, is amber."""
+    import math
+    edge = "#5b7bbf" if dark else "#8c9cc0"
+    node = "#5b9cf0" if dark else "#2f6fcf"
+    ans = AMBER if dark else AMBER_D
+    b1, b2 = ("#2f4371", "#3d5590") if dark else ("#c9d3e6", "#aebbd6")
+    top = "url(#am)" if dark else "url(#amd)"
+    ring = NAVY if dark else PAPER
+    T, L, Rn = (60, 12), (12, 104), (108, 104)
+    r = 9
+
+    def arrow(a, b):
+        ang = math.atan2(b[1] - a[1], b[0] - a[0])
+        x1, y1 = a[0] + (r + 2) * math.cos(ang), a[1] + (r + 2) * math.sin(ang)
+        x2, y2 = b[0] - (r + 3) * math.cos(ang), b[1] - (r + 3) * math.sin(ang)
+        hx, hy = x2 - 9 * math.cos(ang), y2 - 9 * math.sin(ang)
+        p1 = (hx + 5.5 * math.cos(ang + 1.5708), hy + 5.5 * math.sin(ang + 1.5708))
+        p2 = (hx + 5.5 * math.cos(ang - 1.5708), hy + 5.5 * math.sin(ang - 1.5708))
+        return (f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{hx:.1f}" y2="{hy:.1f}" stroke="{edge}" stroke-width="4" stroke-linecap="round"/>'
+                f'<path d="M{x2:.1f},{y2:.1f} L{p1[0]:.1f},{p1[1]:.1f} L{p2[0]:.1f},{p2[1]:.1f} Z" fill="{edge}"/>')
+
+    out = [arrow(T, L), arrow(T, Rn), arrow(L, Rn)]
+    # the stack of books, inside the triangle
+    out.append(f'<rect x="38" y="80" width="44" height="12" rx="3" fill="{b1}"/>')
+    out.append(f'<rect x="42" y="67" width="38" height="12" rx="3" fill="{b2}"/>')
+    out.append(f'<rect x="44" y="54" width="34" height="12" rx="3" fill="{top}"/>')
+    out.append(f'<rect x="47" y="58" width="3" height="4" rx="1" fill="{ring}" opacity=".5"/>')
+    for (x, y), c in ((T, node), (L, node), (Rn, ans)):
+        out.append(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{c}" stroke="{ring}" stroke-width="2.5"/>')
+    return "".join(out)
+
 PROPOSALS = [
     ("A", "threaded", "Threaded S", mark_threaded,
      "A needle with a thread drawn through its eye in the shape of an S. Sūci means 'needle': precise, and it ties things together (content, permissions, graph, time)."),
@@ -98,6 +131,8 @@ PROPOSALS = [
      "The Devanagari syllable सू in a tile; its base stroke becomes a needle. Strong heritage identity, distinctive in a crowded market."),
     ("E", "graph-needle", "Graph Needle", mark_graph,
      "Knowledge-graph nodes converge into one sharp point. Says 'many sources, one provable answer'."),
+    ("F", "books-dag", "Books in a DAG", mark_dagstack,
+     "A stack of books inside the simplest DAG: a triangle of three nodes, every edge pointing one way, the sink (the answer) in amber. Library and knowledge graph in one picture."),
 ]
 
 

@@ -2,7 +2,7 @@
 
 # Sūci logo proposals
 
-Five proposals for the Sūci mark. All of them use the Drishti palette (navy `#0e1628`, amber `#e8a33a`) and share one wordmark: **Sūci** in Inter ExtraBold, with the macron of *ū* drawn as an amber bar. Under each is the slogan **"Every answer has a Call Number."**
+Six proposals for the Sūci mark. All of them use the Drishti palette (navy `#0e1628`, amber `#e8a33a`) and share one wordmark: **Sūci** in Inter ExtraBold, with the macron of *ū* drawn as an amber bar. Under each is the slogan **"Every answer has a Call Number."**
 
 Each proposal comes with:
 
@@ -40,9 +40,17 @@ The Devanagari syllable **सू** in a tile, with a needle as its base stroke. 
 
 Knowledge-graph nodes converge into one sharp point: "many sources, one provable answer". Technical in tone; it speaks most directly to architects.
 
+## F · Books in a DAG *(owner's idea)*
+
+![Proposal F](F-books-dag-board.svg)
+
+A stack of books inside the simplest DAG: a triangle of three nodes with every edge pointing one way (top → left, top → right,
+left → right). The sink node, the answer, is amber. It puts the library and the knowledge graph into one picture and reads well down
+to about 24 px; at 16 px, a favicon can show the triangle alone.
+
 ## Recommendation
 
-Use **A (Threaded S)** as the primary logo and **D (सू monogram)** as the seal on signed artifacts: Answer Receipts, destruction certificates and evidence packages.
+Two strong candidates for the primary logo: **A (Threaded S)**, the most distinctive at small sizes, and **F (Books in a DAG)**, which tells the product story best. Either pairs with **D (सू monogram)** as the seal on signed artifacts: Answer Receipts, destruction certificates and evidence packages.
 
 ## Rebuilding
 

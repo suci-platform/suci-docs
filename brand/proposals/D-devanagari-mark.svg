@@ -1,75 +1,11 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<svg
-   width="120"
-   height="120"
-   viewBox="0 0 120 120"
-   version="1.1"
-   id="svg6"
-   xmlns="http://www.w3.org/2000/svg"
-   xmlns:svg="http://www.w3.org/2000/svg">
-  <defs
-     id="defs6">
-    <linearGradient
-       id="am"
-       x1="0"
-       y1="0"
-       x2="1"
-       y2="1">
-      <stop
-         offset="0"
-         stop-color="#f6c76a"
-         id="stop1" />
-      <stop
-         offset="1"
-         stop-color="#e8a33a"
-         id="stop2" />
-    </linearGradient>
-    <linearGradient
-       id="amd"
-       x1="0"
-       y1="0"
-       x2="1"
-       y2="1">
-      <stop
-         offset="0"
-         stop-color="#c07a14"
-         id="stop3" />
-      <stop
-         offset="1"
-         stop-color="#985b0a"
-         id="stop4" />
-    </linearGradient>
-    <linearGradient
-       id="nv"
-       x1="0"
-       y1="0"
-       x2="0"
-       y2="1">
-      <stop
-         offset="0"
-         stop-color="#1a2747"
-         id="stop5" />
-      <stop
-         offset="1"
-         stop-color="#0e1628"
-         id="stop6" />
-    </linearGradient>
-  </defs>
-  <rect
-     x="4"
-     y="4"
-     width="112"
-     height="112"
-     rx="28"
-     fill="url(#nv)"
-     id="rect6" />
-  <path
-     d="M 81.608019,36.112 V 74 h -9.916 V 56.684 q -1.998,0.444 -4.144,0.666 -2.072,0.148 -4.292,0.148 -4.662,0 -8.066,-0.814 -3.33,-0.814 -5.476,-1.776 -0.74,0.37 -1.554,0.814 2.738,3.108 6.364,6.512 3.626,3.404 7.548,6.586 l -6.29,6.438 q -6.068,-5.55 -10.952,-10.508 -4.81,-4.958 -7.4,-8.362 -1.628,-2.22 -2.146,-3.774 -0.518,-1.554 -0.518,-2.812 0,-1.924 1.258,-3.7 1.332,-1.85 4.588,-1.85 3.404,0 5.846,2.22 0.814,-1.406 1.11,-3.034 0.37,-1.628 0.37,-3.33 0,-1.998 -0.518,-3.996 h -14.948 v -8.14 h 56.092 v 8.14 z m -19.24,13.246 q 2.664,0 4.81,-0.222 2.22,-0.222 4.514,-0.888 V 36.112 h -14.504 q 0.296,1.036 0.444,2.442 0.222,1.332 0.222,3.108 0,2.22 -0.444,3.996 -0.444,1.776 -1.258,3.182 1.48,0.222 2.96,0.37 1.554,0.148 3.256,0.148 z M 81.163981,92.13 q -4.44,1.702 -8.584,1.702 -3.922,0 -6.734,-1.48 -2.886,-1.48 -4.366,-3.922 -1.554,-2.442 -1.554,-5.328 0,-5.032 3.552,-8.214 3.552,-3.108 9.842,-3.108 5.55,0 9.842,2.146 4.218,2.072 7.696,5.55 3.478,3.478 6.512,7.77 l -7.178,4.292 q -3.626,-5.846 -7.548,-9.102 -3.922,-3.182 -8.732,-3.182 -2.442,0 -3.848,0.888 -1.406,0.888 -1.406,2.812 0,1.85 1.258,2.59 1.258,0.814 3.108,0.814 1.48,0 2.886,-0.37 1.406,-0.37 2.664,-0.888 z"
-     id="text6"
-     style="font-weight:700;font-size:74px;font-family:'Noto Sans Devanagari', sans-serif;text-anchor:middle;fill:#f7f5f0"
-     aria-label="सू" />
-  <path
-     d="M22,98 L94,98 L102,101 L94,104 L22,104 C19,104 18,101.5 18,101 C18,100.5 19,98 22,98 Z"
-     fill="url(#am)"
-     id="path6" />
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<defs>
+<linearGradient id="am" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6c76a"/><stop offset="1" stop-color="#e8a33a"/></linearGradient>
+<linearGradient id="amd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c07a14"/><stop offset="1" stop-color="#985b0a"/></linearGradient>
+<linearGradient id="nv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2747"/><stop offset="1" stop-color="#0e1628"/></linearGradient>
+</defs>
+
+<rect x="4" y="4" width="112" height="112" rx="28" fill="url(#nv)"/>
+<text x="60" y="74" font-family="'Noto Sans Devanagari', sans-serif" font-weight="700" font-size="74" fill="#f7f5f0" text-anchor="middle">सू</text>
+<path d="M22,98 L94,98 L102,101 L94,104 L22,104 C19,104 18,101.5 18,101 C18,100.5 19,98 22,98 Z" fill="url(#am)"/>
 </svg>
