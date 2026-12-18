@@ -14,7 +14,7 @@
 | [**User journeys**](product/Suci_User_Journeys.md) | How analysts, policy owners, curators, compliance, agents, administrators and examiners use Sūci, with the AI |
 | [**Test strategy**](product/Suci_Test_Strategy.md) | Test levels, test data, conformance kits, leakage suite, release gates (command-line Maven builds) |
 | [**Feature list**](product/Suci_Feature_List.md) | High-level features; an asterisk marks where Sūci is ahead of IBM, OpenText, Hyland, Box, M-Files |
-| [**Sprint plan**](product/Suci_Sprint_Plan.md) | Sprint 0 and sprints 1–36 (Jan 2027 – Jun 2028), releases R1–R5 |
+| [**Sprint plan**](product/Suci_Sprint_Plan.md) | Sprint 0 and sprints 1–36, releases R1–R5 |
 | [Logo proposals](brand/proposals/README.md) | Six logo proposals; **F (Books in a DAG) chosen** |
 | `Suci_Product_Vision_and_Architecture-v2.docx` | The earlier v2.0 charter, kept for history; superseded by the Product Document |
 

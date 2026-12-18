@@ -617,36 +617,36 @@ def federation():
 # ---------------------------------------------------------------- 14 roadmap
 def roadmap():
     w, h = 1400, 700
-    b = [header(w, "Delivery roadmap 2027–2028", "four product releases to GA, then scale; gates at each release")]
-    qs = ["Q1 2027", "Q2 2027", "Q3 2027", "Q4 2027", "Q1 2028", "Q2 2028"]
-    lx, top, qw = 300, 110, 175
+    b = [header(w, "Delivery roadmap", "releases R1 to R4 lead to GA; R5 adds scale and federation; gates at each release")]
+    qs = ["R1 · Alpha", "R2 · Beta", "R3 · Pilot", "R4 · GA", "R5 · Scale"]
+    lx, top, qw = 300, 110, 210
+
+    def at(v):                       # positions were drawn on six columns; R5 now takes the last two
+        return v if v <= 4 else 4 + (v - 4) / 2
     for i, q in enumerate(qs):
         x = lx + i * qw
         b.append(R(x + 2, top, qw - 4, 36, SURF2, BORDER, 8))
         b.append(T(x + qw / 2, top + 24, q, 13.5, TEXT, 700, "middle"))
         b.append(f'<line x1="{x}" y1="{top + 40}" x2="{x}" y2="{h - 70}" stroke="{BORDER}" stroke-dasharray="3 6"/>')
-    tracks = [("Foundation", AMBER, [(0, 1, "R1 · directory, lake, Dock")]),
-              ("Semantics", VIOLET, [(0.6, 2.0, "R2 · ontologies, SHACL, graphs")]),
-              ("Trust & security", ROSE, [(0.3, 1.4, "keys, ML-DSA, Object Lock"), (1.5, 3.4, "per-hop ACL, walls, receipts, leakage CI")]),
-              ("Experience (Rachana UI)", BLUE, [(0.4, 1.2, "Stacks, Dock"), (1.4, 3.0, "R3 · Reading Rooms, Time Machine")]),
+    tracks = [("Foundation", AMBER, [(0, 1, "directory, lake, Dock")]),
+              ("Semantics", VIOLET, [(0.6, 2.0, "ontologies, SHACL, graphs")]),
+              ("Trust & security", ROSE, [(0.3, 1.4, "keys, ML-DSA, Object Lock"), (1.5, 3.4, "per-hop ACL, walls, receipts, leakage suite")]),
+              ("Experience (Rachana UI)", BLUE, [(0.4, 1.2, "Stacks, Dock"), (1.4, 3.0, "Reading Rooms, Time Machine")]),
               ("Records & workflow", TEAL, [(1.2, 2.8, "retention, legal hold, attestation")]),
-              ("AI & agents", GREEN, [(0.5, 1.5, "Java MCP"), (2.0, 3.9, "R4 · Librarian, grounding, Library Exam")]),
+              ("AI & agents", GREEN, [(0.5, 1.5, "Java MCP"), (2.0, 3.9, "Librarian, grounding, Library Exam")]),
               ("Regulation", AMBER2, [(2.3, 4.0, "Reg-as-Code, Exam Room, packs"), (4.0, 5.2, "certifications")]),
               ("Scale & federation", SKY, [(3.0, 4.0, "migration bridge"), (4.0, 6.0, "Inter-Library Loan, multi-region")])]
     for k, (n, c, bars) in enumerate(tracks):
         y = top + 60 + k * 58
         b.append(T(lx - 20, y + 24, n, 14, TEXT, 650, "end"))
         for s, e_, lab in bars:
-            x0, x1 = lx + s * qw, lx + e_ * qw
+            x0, x1 = lx + at(s) * qw, lx + at(e_) * qw
             b.append(R(x0 + 3, y + 4, x1 - x0 - 6, 32, c, c, 8, 0, op=0.85))
             b.append(T(x0 + 14, y + 25, lab, 12.5, BG, 700))
-    for xq, lab, c in [(1, "R1 · Alpha", AMBER), (2, "R2 · Beta", VIOLET), (3, "R3 · Pilot bank", BLUE), (4, "R4 · GA", GREEN)]:
+    for xq, lab, c in [(1, "R1 gate", AMBER), (2, "R2 gate", VIOLET), (3, "R3 gate · pilot bank", BLUE), (4, "R4 gate · GA", GREEN), (5, "R5 gate", SKY)]:
         x = lx + xq * qw
         b.append(f'<polygon points="{x},{h - 66} {x + 9},{h - 56} {x},{h - 46} {x - 9},{h - 56}" fill="{c}"/>')
-        b.append(T(x, h - 24, lab, 12.5, c, 700, "middle"))
-    xe = lx + (1 + 1 / 3) * qw
-    b.append(f'<line x1="{xe}" y1="{top + 40}" x2="{xe}" y2="{h - 70}" stroke="{ROSE}" stroke-width="1.6" stroke-dasharray="6 4"/>')
-    b.append(T(xe + 6, top + 56, "OSFI E-23 in force · 1 May 2027", 11.5, ROSE, 700))
+        b.append(T(min(x, w - 70), h - 24, lab, 12.5, c, 700, "middle"))
     svg("14-roadmap", w, h, "\n".join(b), "Delivery roadmap")
 
 

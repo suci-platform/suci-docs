@@ -65,7 +65,7 @@ All three are built for the bank regulators of the **EU, the US and Canada**.
 
 **Technology:** Java 25 backend; Python FastAPI front end built entirely from **Drishti Elements** and **Drishti Rachana**; PostgreSQL, an RDF store and an open lakehouse underneath.
 
-**Delivery:** four releases through 2027, ending with general availability (GA) in Q4 2027, and federation and certifications in H1 2028.
+**Delivery:** releases R1 to R4 lead to general availability (GA) at R4; R5 adds scale, federation and certifications.
 
 ---
 
@@ -916,15 +916,15 @@ epoch change, and one Merkle log. This is how the cluster targets in §7.2 are p
 
 The sprint-by-sprint breakdown is in the [Sūci sprint plan](Suci_Sprint_Plan.md).
 
-| Release | Window | Scope | Exit criteria |
-|---|---|---|---|
-| **R1 Alpha: Foundation** | Q1 2027 | Directory, bitemporal ACLs, Editions with signatures and keys, `suci-lake` (seeded from Drishti Lake code; Delta), Object Lock, Receiving Dock saga + Tier 1, Java MCP skeleton, Rachana Stacks and Dock screens | 1M Editions ingested; replay of ACL as-of; leakage suite v1 green |
-| **R2 Beta: Semantics** | Q2 2027 | LinkML/SHACL, Hold Shelf, ontology Editions, Tier 2/3, multi-graph routing, per-hop ACLs, facts as data, hybrid search with BM25, Iceberg parity, events | Bit-identical re-run; p95 < 200 ms at 10M chunks; leakage 0 |
-| **R3 Pilot: Knowledge experience** | Q3 2027 | Shelves, Reading Rooms, Time Machine UI, Semantic Diff, Impact Ripple, retention, legal hold, disposition, workflow, attestation, walls, recertification, crypto-shredding workflow | Pilot bank live on one Wing (e.g. Market Risk policies) |
-| **R4 GA: Enterprise AI and regulation** | Q4 2027 | Reference Librarian GA, Answer Receipts, claim grounding, Contradiction Radar, Library Exam + model cards, Regulation-as-Code, Exam Room, Readiness Packs (SEC 17a-4, DORA, OSFI E-23, GDPR), migration bridge (shadow mode), multi-region | All GA KPIs met; external penetration test passed; model cards approved by the pilot bank's model-risk function |
-| **R5: Scale and federation** | H1 2028 | Inter-Library Loan, lazy migration at scale, ColPali visual retrieval, CMIS, C2PA, records certifications (e.g. DoD 5015.2 / MoReq) | Two jurisdictions federated in production |
+| Release | Scope | Exit criteria |
+|---|---|---|
+| **R1 Alpha: Foundation** | Directory, bitemporal ACLs, Editions with signatures and keys, `suci-lake` (seeded from Drishti Lake code; Delta), Object Lock, Receiving Dock saga + Tier 1, Java MCP skeleton, Rachana Stacks and Dock screens | 1M Editions ingested; replay of ACL as-of; leakage suite v1 green |
+| **R2 Beta: Semantics** | LinkML/SHACL, Hold Shelf, ontology Editions, Tier 2/3, multi-graph routing, per-hop ACLs, facts as data, hybrid search with BM25, Iceberg parity, events | Bit-identical re-run; p95 < 200 ms at 10M chunks; leakage 0 |
+| **R3 Pilot: Knowledge experience** | Shelves, Reading Rooms, Time Machine UI, Semantic Diff, Impact Ripple, retention, legal hold, disposition, workflow, attestation, walls, recertification, crypto-shredding workflow | Pilot bank live on one Wing (e.g. Market Risk policies) |
+| **R4 GA: Enterprise AI and regulation** | Reference Librarian GA, Answer Receipts, claim grounding, Contradiction Radar, Library Exam + model cards, Regulation-as-Code, Exam Room, Readiness Packs (SEC 17a-4, DORA, OSFI E-23, GDPR), migration bridge (shadow mode), multi-region | All GA KPIs met; external penetration test passed; model cards approved by the pilot bank's model-risk function |
+| **R5: Scale and federation** | Inter-Library Loan, lazy migration at scale, ColPali visual retrieval, CMIS, C2PA, records certifications (e.g. DoD 5015.2 / MoReq) | Two jurisdictions federated in production |
 
-> **OSFI E-23 note:** E-23 is in force from 1 May 2027. A Canadian pilot that goes live in Q3 2027 will be subject to it. Model cards and the Library Exam harness must therefore exist **from R3**, in basic form, even though the dashboard ships in R4.
+> **OSFI E-23 note:** E-23 is in force from 1 May 2027. A Canadian pilot in R3 will be subject to it. Model cards and the Library Exam harness must therefore exist **from R3**, in basic form, even though the dashboard ships in R4.
 
 ### 9.2 Team (indicative)
 
