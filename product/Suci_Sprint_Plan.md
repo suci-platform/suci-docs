@@ -19,7 +19,16 @@
 
 ---
 
-## Sprint 0: repositories (now to 15 January 2027)
+## Sprint 0: repositories (now to 15 January 2027) · **done 18 December 2026**
+
+> **Result.** Every item below is delivered and on GitHub. Each was proven on JDK 25:
+> - `suci-tools`: 126 tests.
+> - `suci-lake`: 464 Java tests and guards, 149 Python tests, the parity kit 682/682, and the reference comparison (93 identical,
+>   3 known differences).
+> - `suci-server`: the wiring test.
+> - `suci-ui`, `suci-ml`, `suci-packs`: their tests.
+>
+> `suci-platform/build_all.py` builds all of it in order, all green. The logo is F, *Books in a DAG*.
 
 | Item | Outcome |
 |---|---|

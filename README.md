@@ -12,8 +12,20 @@
 |---|---|
 | [**Sūci Product Document**](product/Suci_Product_Document.md) | **The comprehensive document**: vision, features, competitive analysis, requirements (incl. EU / US / Canada banking regulation), design and architecture, delivery roadmap |
 | [**Sprint plan**](product/Suci_Sprint_Plan.md) | Sprint 0 and sprints 1–36 (Jan 2027 – Jun 2028), releases R1–R5 |
-| [Logo proposals](brand/proposals/README.md) | Six logo proposals with boards, marks and lockups |
+| [Logo proposals](brand/proposals/README.md) | Six logo proposals; **F (Books in a DAG) chosen** |
 | `Suci_Product_Vision_and_Architecture-v2.docx` | The earlier v2.0 charter, kept for history; superseded by the Product Document |
+
+## The platform's repositories
+
+| Repository | What | State |
+|---|---|---|
+| [suci-platform](https://github.com/suci-platform/suci-platform) | Index: repository list, compatibility, clone and build scripts | Sprint 0 |
+| [suci-tools](https://github.com/suci-platform/suci-tools) | Shared Java 25 utilities | 0.1.0, seeded from Drishti Tools 1.1.0 |
+| [suci-lake](https://github.com/suci-platform/suci-lake) | Immutable open lakehouse library (Delta, Iceberg, files) | 0.1.0, seeded from Drishti Lake 0.9.4 |
+| [suci-server](https://github.com/suci-platform/suci-server) | The Java 25 back end (directory, ingestion, query, graph, trust, records, MCP) | skeleton |
+| [suci-ui](https://github.com/suci-platform/suci-ui) | FastAPI back-end-for-frontend, Rachana Sutras, Drishti Elements | skeleton |
+| [suci-ml](https://github.com/suci-platform/suci-ml) | Stateless model workers over gRPC | skeleton |
+| [suci-packs](https://github.com/suci-platform/suci-packs) | Regulatory Readiness Packs (EU, US, Canada) | skeleton |
 
 ## Layout
 
