@@ -127,7 +127,7 @@ The cluster is built from the start, not added at the end. Every sprint's work m
 | S8 | Oxigraph as a server; graph writes in order under the graph-writer lease |
 | S10 | ACL and scope caches keyed by epoch with `LISTEN/NOTIFY`; leakage suite run during epoch changes |
 | S16 | Answer Receipts from any node; Merkle-log sealing under its lease |
-| S21 | Rolling upgrades (expand-then-contract migrations, drain); chaos tests: kill and pause nodes |
+| S21 | Rolling upgrades and drain; a schema change by building a new database from the full schema file and switching to it (ADR-019); chaos tests: kill and pause nodes |
 | S24 | GA proof: the cluster targets of §7.2 at the scale targets, before multi-region |
 
 ## Every sprint

@@ -552,7 +552,7 @@ suci/
 
 ### 8.4 Data model (PostgreSQL Card Catalog)
 
-The changes below correct v2.0's mutable `is_current` and ACL rows, the fixed embedding size, and its use of the name "BM25" for PostgreSQL's built-in text ranking.
+The schema is **one full file**, `suci-server/db/suci-schema.sql`, which builds the database from empty. **There are no migrations** (ADR-019). Below is its core. The changes below correct v2.0's mutable `is_current` and ACL rows, the fixed embedding size, and its use of the name "BM25" for PostgreSQL's built-in text ranking.
 
 ```sql
 -- Directory (unchanged in spirit)
@@ -774,8 +774,8 @@ flowchart LR
 | **Retries** | Every mutating REST and MCP call takes an **idempotency key**, stored with its result. When the UI retries on another node after a failure, the call takes effect once. |
 | **Read your writes** | A write returns a **catalog position** (the PostgreSQL commit LSN). A node reading from a replica waits until the replica has reached that position, else it reads from the primary. |
 | **Progress streams** | Dock progress (SSE) is stored as events in PostgreSQL. A client that reconnects to another node resumes from `Last-Event-ID`. |
-| **Upgrades** | Rolling upgrades, one node at a time. Schema migrations are expand-then-contract, and two adjacent minor versions may serve together (`cluster_members.version`). A node drains before stopping: it is marked not ready, finishes its claimed steps, then releases its leases. |
-| **Health** | `/health/live` and `/health/ready` (ready only when PostgreSQL, the lake and the graph store are reachable and migrations match). The cluster view is in the operations UI and in OpenTelemetry. |
+| **Upgrades** | Rolling upgrades, one node at a time, while the schema is unchanged; two adjacent minor versions may serve together (`cluster_members.version`). **A schema change never alters a database in place** (ADR-019). A new database is built from the full schema file, filled by a rebuild from Sūci Lake (FR-29) or a copy, and the cluster is switched to it. A node drains before stopping: it is marked not ready, finishes its claimed steps, then releases its leases. |
+| **Health** | `/health/live` and `/health/ready` (ready only when PostgreSQL, the lake and the graph store are reachable and `schema_info.version` is the one the node expects). The cluster view is in the operations UI and in OpenTelemetry. |
 
 The **cluster test kit** runs from R1. Three nodes, a PostgreSQL instance and an object store are started in containers. The kit kills or
 pauses a node during ingestion, sealing and queries, then checks for no lost or duplicated Edition, receipt or effect, no leak during an
@@ -802,6 +802,7 @@ epoch change, and one Merkle log. This is how the cluster targets in §7.2 are p
 | ADR-015 | Lake as the single source of truth; catalog and graphs are rebuildable projections | Proposed |
 | ADR-016 | Real BM25 (extension) instead of `tsvector` ranking | Proposed |
 | ADR-018 | Active-active symmetric cluster; coordination only through PostgreSQL (queue with SKIP LOCKED, leases with fencing tokens, epochs with LISTEN/NOTIFY); Oxigraph as a server behind the Graph SPI in a cluster (§8.16) | Accepted (owner directive) |
+| ADR-019 | **One full schema file, no migrations:** `db/suci-schema.sql` builds the whole database from empty; a schema change is a new database built from the file, then filled from the lake or by copy | Accepted (owner directive) |
 | ADR-017 | Every Java project builds with **Maven** (through the Maven wrapper `mvnw`, pinned Maven 3.9.12); no Gradle, Ant or Bazel | Accepted (owner directive) |
 
 ---
