@@ -552,7 +552,7 @@ suci/
 
 ### 8.4 Data model (PostgreSQL Card Catalog)
 
-The schema is **one full file**, `suci-server/db/suci-schema.sql`, which builds the database from empty. **There are no migrations** (ADR-019). Below is its core. The changes below correct v2.0's mutable `is_current` and ACL rows, the fixed embedding size, and its use of the name "BM25" for PostgreSQL's built-in text ranking.
+The schema is **one full file**, `suci-server/db/suci-schema.sql`, which builds the database from empty. **There are no migrations** (ADR-019). Every object, the `ltree` and `vector` extensions included, lives in the PostgreSQL schema **`suci`**. **Sūci never uses the `public` schema**, and connections set `search_path=suci`. Below is its core. The changes below correct v2.0's mutable `is_current` and ACL rows, the fixed embedding size, and its use of the name "BM25" for PostgreSQL's built-in text ranking.
 
 ```sql
 -- Directory (unchanged in spirit)
@@ -802,7 +802,7 @@ epoch change, and one Merkle log. This is how the cluster targets in §7.2 are p
 | ADR-015 | Lake as the single source of truth; catalog and graphs are rebuildable projections | Proposed |
 | ADR-016 | Real BM25 (extension) instead of `tsvector` ranking | Proposed |
 | ADR-018 | Active-active symmetric cluster; coordination only through PostgreSQL (queue with SKIP LOCKED, leases with fencing tokens, epochs with LISTEN/NOTIFY); Oxigraph as a server behind the Graph SPI in a cluster (§8.16) | Accepted (owner directive) |
-| ADR-019 | **One full schema file, no migrations:** `db/suci-schema.sql` builds the whole database from empty; a schema change is a new database built from the file, then filled from the lake or by copy | Accepted (owner directive) |
+| ADR-019 | **One full schema file, no migrations, everything in the schema `suci` (never `public`):** `db/suci-schema.sql` builds the whole database from empty; a schema change is a new database built from the file, then filled from the lake or by copy | Accepted (owner directive) |
 | ADR-017 | Every Java project builds with **Maven** (through the Maven wrapper `mvnw`, pinned Maven 3.9.12); no Gradle, Ant or Bazel | Accepted (owner directive) |
 
 ---
