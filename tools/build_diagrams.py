@@ -292,7 +292,7 @@ def architecture():
     # data
     b.append(card(90, 788, 300, 136, "PostgreSQL · Card Catalog", ["• ltree · pgvector · BM25", "• bitemporal ACL history", "• rebuildable from lake"], BLUE))
     b.append(card(410, 788, 300, 136, "RDF store (Graph SPI)", ["• Oxigraph default", "• Edition / Domain / Shelf graphs", "• rebuildable from lake"], BLUE))
-    b.append(card(730, 788, 320, 136, "Open lakehouse (Drishti Lake)", ["• Delta Lake ⇄ Apache Iceberg", "• S3 / MinIO, Object Lock (WORM)", "• SOURCE OF TRUTH"], TEAL))
+    b.append(card(730, 788, 320, 136, "Open lakehouse (suci-lake)", ["• Delta Lake ⇄ Apache Iceberg", "• S3 / MinIO, Object Lock (WORM)", "• SOURCE OF TRUTH"], TEAL))
     b.append(card(1070, 788, 290, 136, "Keys & trust", ["• KMS / HSM envelope keys", "• crypto-shredding", "• RFC 3161 / eIDAS stamps"], ROSE))
     # arrows
     for x in (290, 700, 1135):

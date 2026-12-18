@@ -504,7 +504,7 @@ For each regulation above, Sūci ships a **pack**: a versioned bundle of ontolog
 | Experience | `suci-ui` (BFF), external MCP clients, enterprise integration | Python FastAPI + Drishti Rachana + Drishti Elements; OpenAPI; Kafka; CMIS |
 | Core | Directory & Library Card, Receiving Dock, Classification Engine, Hybrid Query Router, Shelves & Reading Rooms, Trust Services, Records & Workflow, MCP Server | **Java 25** (virtual threads, structured concurrency, scoped values) |
 | Intelligence | `suci-ml` workers, Tier 3 LLM gateway, Library Exam | Python (stateless, gRPC) or ONNX Runtime in Java; LLM self-hosted or approved cloud |
-| Data & trust | Card Catalog, RDF store, lakehouse, keys | PostgreSQL 17+ (ltree, pgvector, BM25 extension); Oxigraph via a Graph SPI; **Drishti Lake** (Delta/Iceberg); KMS/HSM |
+| Data & trust | Card Catalog, RDF store, lakehouse, keys | PostgreSQL 17+ (ltree, pgvector, BM25 extension); Oxigraph via a Graph SPI; **suci-lake** (Sūci's own lake library: Delta/Iceberg); KMS/HSM |
 
 ### 8.2 Technology decisions
 
@@ -514,7 +514,7 @@ Three positions differ from v2.0:
 
 1. **MCP server in Java, not Python.** The MCP surface is a security boundary. Running it in the same process as the ACL engine avoids a second implementation of scope checks. It uses the official MCP Java SDK.
 2. **Python only as stateless ML workers.** GLiNER, ColPali, embeddings and re-rankers run as gRPC workers with **no storage or ACL access**. Where possible, Tier 2 runs in **ONNX Runtime for Java**, so the deterministic path has no Python.
-3. **Reuse Drishti Lake.** `drishti-lake` already provides one Java API over Delta, Iceberg and plain files, with retention, undo, data contracts and a parity test kit (TCK). It replaces most of the planned `suci-lake-spi/-delta/-iceberg`. *(Decision D1.)*
+3. **Sūci has its own lake library, `suci-lake`, seeded from Drishti Lake's code.** To save time, the code of `drishti-lake` is copied into Sūci once and renamed (packages, coordinates, configuration keys). It provides one Java API over Delta, Iceberg and plain files, with retention, undo, data contracts and a parity test kit (TCK). From then on `suci-lake` is owned and evolved by Sūci, with **no runtime or build dependency on Drishti Lake**. Sūci-specific features (per-Edition encryption keys, signing, Object Lock, receipt log) are added in `suci-lake` itself. *(Decision D1, decided.)*
 
 **UI: Python FastAPI + Drishti Rachana + Drishti Elements.** This replaces v2.0's Bootstrap/jQuery/Cytoscape/D3:
 
@@ -528,7 +528,7 @@ Three positions differ from v2.0:
 ```
 suci/
 ├── suci-core/            Java 25 · DN parser, ltree, Library Card, bitemporal ACLs, walls
-├── suci-lake/            Java 25 · adapter over Drishti Lake (Delta ⇄ Iceberg), Object Lock, signing
+├── suci-lake/            Java 25 · Sūci's own lake library, seeded from Drishti Lake code (Delta ⇄ Iceberg), keys, Object Lock, signing
 ├── suci-graph-spi/       Java 25 · Graph SPI + Oxigraph adapter, per-hop ACL SPARQL rewriter
 ├── suci-ontology/        Java 25 · ontology inheritance, SHACL gate, ontology Editions
 ├── suci-dock/            Java 25 · ingestion saga, outbox, Tier 1 extraction
@@ -639,7 +639,7 @@ Shelves, shelf members and ontology bindings stay as in v2.0. Each also gains `v
 - **Encrypted at rest with per-Edition envelope keys.** Destroying a key makes that Edition unreadable for good (crypto-shredding).
 - Additional tables: `suci_facts`, `suci_doc_tables` (extracted tables), `suci_receipt_log` (Merkle leaves), `suci_edition_graphs` (N-Quads per Edition, used for graph rebuild).
 - **Object Lock** (compliance mode) per Wing where WORM is required. Otherwise the audit-trail mode (SEC 17a-4 alternative).
-- Format choice (Delta / Iceberg), partitioning and clustering are configured in `suci.yaml`, as in v2.0 Listing 2, through Drishti Lake.
+- Format choice (Delta / Iceberg), partitioning and clustering are configured in `suci.yaml`, as in v2.0 Listing 2, through `suci-lake`.
 
 ### 8.6 Knowledge graphs
 
@@ -746,12 +746,12 @@ See §6.4 for the rings. Key mechanisms:
 |---|---|---|
 | ADR-001 | Java 25 core; Python only for UI BFF and stateless ML | Accepted (v2.0, amended) |
 | ADR-002 | Oxigraph over Apache AGE for native RDF/SPARQL/SHACL | Accepted; now behind a Graph SPI (ADR-010) |
-| ADR-003 | Pluggable Delta / Iceberg | Accepted; implemented via Drishti Lake (ADR-008) |
+| ADR-003 | Pluggable Delta / Iceberg | Accepted; implemented in `suci-lake` (ADR-008) |
 | ADR-004 | Zero-LLM-first extraction waterfall | Accepted |
 | ADR-005 | Virtual Shelves, no duplication | Accepted |
 | ADR-006 | ACL pushdown before ranking | Accepted; extended to every graph hop (ADR-011) |
-| ADR-007 | MCP server in Java (official SDK) | **Proposed** |
-| ADR-008 | Reuse Drishti Lake for the lakehouse layer | **Proposed** |
+| ADR-007 | MCP server in Java (official SDK) | **Accepted** (owner decision, Dec 2026) |
+| ADR-008 | Sūci's own lake library `suci-lake`, seeded by copying Drishti Lake code; no dependency on Drishti Lake | **Accepted** (owner decision, Dec 2026) |
 | ADR-009 | UI = FastAPI BFF + Rachana Sutras + Drishti Elements | Accepted (owner directive) |
 | ADR-010 | Graph SPI with Oxigraph default | Proposed |
 | ADR-011 | Per-hop ACL SPARQL rewriting | Proposed |
@@ -771,7 +771,7 @@ See §6.4 for the rings. Key mechanisms:
 
 | Release | Window | Scope | Exit criteria |
 |---|---|---|---|
-| **R1 Alpha: Foundation** | Q1 2027 | Directory, bitemporal ACLs, Editions with signatures and keys, Drishti Lake (Delta), Object Lock, Receiving Dock saga + Tier 1, Java MCP skeleton, Rachana Stacks and Dock screens | 1M Editions ingested; replay of ACL as-of; leakage suite v1 green |
+| **R1 Alpha: Foundation** | Q1 2027 | Directory, bitemporal ACLs, Editions with signatures and keys, `suci-lake` (seeded from Drishti Lake code; Delta), Object Lock, Receiving Dock saga + Tier 1, Java MCP skeleton, Rachana Stacks and Dock screens | 1M Editions ingested; replay of ACL as-of; leakage suite v1 green |
 | **R2 Beta: Semantics** | Q2 2027 | LinkML/SHACL, Hold Shelf, ontology Editions, Tier 2/3, multi-graph routing, per-hop ACLs, facts as data, hybrid search with BM25, Iceberg parity, events | Bit-identical re-run; p95 < 200 ms at 10M chunks; leakage 0 |
 | **R3 Pilot: Knowledge experience** | Q3 2027 | Shelves, Reading Rooms, Time Machine UI, Semantic Diff, Impact Ripple, retention, legal hold, disposition, workflow, attestation, walls, recertification, crypto-shredding workflow | Pilot bank live on one Wing (e.g. Market Risk policies) |
 | **R4 GA: Enterprise AI and regulation** | Q4 2027 | Reference Librarian GA, Answer Receipts, claim grounding, Contradiction Radar, Library Exam + model cards, Regulation-as-Code, Exam Room, Readiness Packs (SEC 17a-4, DORA, OSFI E-23, GDPR), migration bridge (shadow mode), multi-region | All GA KPIs met; external penetration test passed; model cards approved by the pilot bank's model-risk function |
@@ -793,7 +793,7 @@ See §6.4 for the rings. Key mechanisms:
 
 ### 9.3 Quality gates per release
 
-- Unit, integration and parity tests (Drishti Lake TCK for Delta and Iceberg).
+- Unit, integration and parity tests (the `suci-lake` TCK, inherited from Drishti Lake, for Delta and Iceberg).
 - **Leakage suite:** 0 disclosures.
 - **Library Exam:** no regression in grounding rate, citation precision or stale-edition rate.
 - Performance benchmark against the NFR targets.
@@ -836,14 +836,15 @@ See §6.4 for the rings. Key mechanisms:
 
 - First customers are banks in Canada, the EU or the US with Entra ID.
 - Customers accept self-hosting or their own cloud tenancy.
-- Drishti Elements and Drishti Rachana continue as the UI platform. Drishti Lake runs on Java 21+ and Sūci on Java 25; these are compatible.
+- Drishti Elements and Drishti Rachana continue as the UI platform.
+- The Drishti Lake code copied into `suci-lake` targets Java 21; it is built and run on Java 25 in Sūci.
 
-### 10.3 Decisions needed
+### 10.3 Decisions
 
 | # | Decision | Recommendation |
 |---|---|---|
-| D1 | Reuse Drishti Lake for the lakehouse layer? | **Yes** (ADR-008) |
-| D2 | MCP server in Java instead of Python? | **Yes** (ADR-007) |
+| D1 | Lakehouse library | **Decided:** Sūci's own `suci-lake`, seeded by copying Drishti Lake code (ADR-008) |
+| D2 | MCP server language | **Decided:** Java (ADR-007) |
 | D3 | Bitemporal + crypto-shredding groundwork in R1? | **Yes**: much cheaper now than later |
 | D4 | Lead story: which three signature features? | **Time Machine, Answer Receipts, Regulation-as-Code / Exam Room** |
 | D5 | Slogan | **"Every answer has a Call Number."** (short form: *"Find it. Prove it."*) |
