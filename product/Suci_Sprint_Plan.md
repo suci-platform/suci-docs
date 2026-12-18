@@ -53,8 +53,8 @@
 | S2 | Bitemporal `library_acl_history`; Library Card scope (ALLOW − DENY) with `as_of`; Entra ID / OIDC login | F-DIR-02/03, F-SEC-01 |
 | S3 | Editions in `suci-lake` (Delta); SHA-256 + ML-DSA/Ed25519 signing; per-Edition envelope keys (KMS stub) | F-LAKE-01/02, F-PRIV-01 (keys) |
 | S4 | Receiving Dock saga + outbox; Tier 1 extraction (frontmatter, tables, regex, Aho-Corasick); SSE progress | F-DOCK-01, F-EXT-01 |
-| S5 | Object Lock / audit-trail mode; Java MCP skeleton (`search_catalog`, `get_edition`); REST v1 (stacks, acquisitions, editions) | F-LAKE-03, F-MCP-01, F-API-01 |
-| S6 | UI shell (FastAPI BFF + Rachana): Stacks and Dock screens; leakage suite v1 | F-SEC-12 |
+| S5 | Object Lock / audit-trail mode; Java MCP skeleton (`search_catalog`, `get_edition`); REST v1 (stacks: browse, create, move; acquisitions: upload to a node; editions) | F-LAKE-03, F-MCP-01, F-API-01 |
+| S6 | UI shell (FastAPI BFF + Rachana): Stacks screen (browse, create nodes, upload documents to a node) and Dock screen; leakage suite v1 | F-SEC-12 |
 
 **R1 gate:** 1M Editions ingested; as-of replay of ACLs correct; leakage suite v1 green.
 
@@ -64,9 +64,9 @@
 
 | Sprint | Scope | Features |
 |---|---|---|
-| S7 | LinkML → OWL/SHACL pipeline; ontology bindings at O=/OU=/DOC=/VER=; ontology Editions | F-ONT-01, F-ONT-03 |
+| S7 | LinkML → OWL/SHACL pipeline; ontology Editions; **ontology association to nodes** (bindings at O=/OU=/DOC=/VER=, inherited, bitemporal): API and `ontology-bindings` screen, with impact preview | F-ONT-01, F-ONT-03 |
 | S8 | SHACL gate + Hold Shelf; PostgreSQL graph provider (SPARQL → SQL through the Graph SPI); Edition graphs (Tier A) with PROV-O | F-ONT-02, F-KG-01 |
-| S9 | Multi-graph routing to Domain KGs (Tier B); per-hop ACL SPARQL rewriter; `suci-ml` Tier 2 (GLiNER via ONNX/gRPC) | F-KG-01, F-SEC-03, F-EXT-02 |
+| S9 | Multi-graph routing to Domain KGs (Tier B); per-hop ACL SPARQL rewriter; **graph query API** (`POST /graph/query`, SPARQL, scoped), MCP `query_graph` and the `graph-explorer` screen; `suci-ml` Tier 2 (GLiNER via ONNX/gRPC) | F-KG-01, F-SEC-03, F-EXT-02 |
 | S10 | Facts as data (typed quantities, document tables in the lake); Tier 3 LLM gateway with budgets | F-KNW-02, F-EXT-03 |
 | S11 | Hybrid search (BM25 extension + pgvector + graph expansion, RRF); Iceberg parity through the `suci-lake` parity kit | F-SRCH-01, F-SEC-02 |
 | S12 | Events + change feed; basic model cards and Library Exam harness (OSFI E-23 in force from 1 May 2027) | F-EVT-01, F-AI-04 (basic) |

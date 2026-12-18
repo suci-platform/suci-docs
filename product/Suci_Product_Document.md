@@ -785,7 +785,9 @@ See §6.4 for the rings. Key mechanisms:
 
 | Screen (Sutra) | Purpose | Main Elements libraries |
 |---|---|---|
-| `stacks` | DN tree with Edition timelines, ACL badges, ontology pills, Time Machine scrubber | `drishti-tree-*`, `drishti-tree-grid`, `drishti-inputs-dates` |
+| `stacks` | DN tree with Edition timelines, ACL badges, ontology pills, Time Machine scrubber; **create nodes, upload documents to a node** | `drishti-tree-*`, `drishti-tree-grid`, `drishti-inputs-dates` |
+| `ontology-bindings` | **Associate ontologies with a node**: pick an ontology Edition, see what is inherited, preview the impact, submit for approval | `drishti-tree-grid`, `drishti-inputs-forms`, `drishti-inputs-approval` |
+| `graph-explorer` | **Query the graph**: SPARQL editor with examples, results grid, resource view and neighbourhood canvas, as of any date | `drishti-graph-core`, `drishti-grid-view`, `drishti-inputs-*` |
 | `shelves` | Bookshop gallery of Shelves with counts and Staff Picks | `drishti-views-board`, `drishti-views-kinds` |
 | `reading-room` | Shelf list, subgraph canvas, Reference Librarian | `drishti-graph-core`, `drishti-views-threads`, `drishti-grid-view` |
 | `dock` | Live ingestion progress | `drishti-grid-live`, `drishti-events-*` |
@@ -807,11 +809,17 @@ See §6.4 for the rings. Key mechanisms:
 | Endpoint | Purpose |
 |---|---|
 | `GET /api/v1/stacks/{call_number}?as_of=` | Browse nodes, inherited ACLs, ontologies |
+| `POST /api/v1/stacks` · `PATCH /api/v1/stacks/{call_number}` | Create a Library, Wing, Stack or Volume; rename or move (maker-checker where policy says) |
+| `POST /api/v1/ontologies` · `GET /api/v1/ontologies/{iri}/editions` | Publish an ontology (LinkML, OWL or SHACL) as a new ontology Edition; list its Editions |
+| `GET/PUT/DELETE /api/v1/stacks/{call_number}/ontologies` | **Associate ontologies with a node** (pinned to an ontology Edition, inherited by the subtree); bitemporal, so the as-of schema is exact |
+| `POST /api/v1/stacks/{call_number}/ontologies:preview` | Impact of a binding change before it is applied: which Editions would fail validation, which Shelves change |
 | `POST /api/v1/acquisitions` | Upload + collected metadata; SSE job stream |
 | `GET /api/v1/volumes/{doc_id}/editions/@{v}` | Edition payload + Catalog Card (signature verified) |
 | `GET /api/v1/volumes/{doc_id}/compare?from=&to=` | Text, triple and numeric diff |
 | `GET /api/v1/quarantine` | Hold Shelf |
 | `POST /api/v1/catalog/search` | ACL-scoped hybrid search (`as_of`) |
+| `POST /api/v1/graph/query` | **SPARQL 1.1 query** over the graphs the caller may see (`as_of`, row and time limits); the scope is added to every pattern and path step, on every graph store |
+| `GET /api/v1/graph/resources/{iri}` | One resource with its statements and neighbours (ACL-scoped), for graph browsing |
 | `GET/POST /api/v1/shelves` | Shelves and Study Tables |
 | `GET /api/v1/reading-rooms/{slug}` | Members, Staff Picks, subgraph |
 | `POST /api/v1/reading-rooms/{slug}/ask` | Reference Librarian answer + receipt |
@@ -821,7 +829,7 @@ See §6.4 for the rings. Key mechanisms:
 | `POST /api/v1/exam-rooms` | Create an Exam Room |
 | `POST /api/v1/holds` · `POST /api/v1/dispositions` | Legal hold, disposition |
 
-**MCP tools:** `search_catalog`, `ask_reading_room`, `get_edition`, `compare_editions`, `find_facts`, `trace_obligation`, `submit_acquisition` (governed), `attest` (governed).
+**MCP tools:** `search_catalog`, `query_graph` (SPARQL, scoped), `ask_reading_room`, `get_edition`, `compare_editions`, `find_facts`, `trace_obligation`, `submit_acquisition` (governed), `attest` (governed).
 **MCP resources:** `suci://shelves/{slug}`, `suci://editions/{dn}`.
 
 ### 8.14 Deployment
