@@ -159,3 +159,11 @@ Reconciled by the lead from two independent analyses (Fable and Opus). Builders 
 
 ## Addendum: carried in from the S8 gate
 - **Term garbage collection after shredding.** Remove `rdf_terms` rows that no quad references once their graph is dropped by a shred (literals can hold plaintext). This must be safe with concurrent writers: lock the term rows (`FOR UPDATE`) and re-check for references in the same transaction, or run a periodic sweep that never races with the writer's insert-or-reuse of a term. Test: after a shred, no literal unique to that Edition remains in `rdf_terms`. Owner: lane C.
+
+## Addendum: decided at the lane B gate (Fable)
+- **Depth cap is flagged, not silent.** A repeated path that still has unreached pairs one step past depth 8 answers `truncated: true, truncatedBy: DEPTH`. The flag is computed from in-scope rows only, so it leaks nothing. `truncatedBy` is `ROWS|TIME|DEPTH`. Lane A carries it; the console shows `truncated` as it already does.
+- **Seed cap.** A path seeded from a join starts from at most 10,000 distinct nodes; beyond that it is refused with one sentence before anything runs.
+- **Resource limits.** `statement_timeout` is never 0. Running out of temporary space (53400) is answered like a timeout. The reader role carries `temp_file_limit`, set at deployment (superuser only; deployment docs and LIMITS).
+- **Constant graphs resolve through the scope** inside the statement. A hidden graph and a nonexistent one then cost the same and show the planner nothing.
+- **Hidden-term volume (residual under measurement).** A predicate used only in hidden graphs still has a real id, and its index entries may be walked. An opt-in K-S test with a high-fan-out hidden predicate measures it. If it fails, the residual is recorded in LIMITS and **S10 moves scans to scope-first order**.
+- **Reserved graph IRIs.** `urn:suci:graph:*` (the sentinel `urn:suci:graph:nothing`, among others) can never be a stored graph: a CHECK on `rdf_graphs`, and refusals in the writer and the bulk loader.
