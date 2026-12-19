@@ -54,9 +54,10 @@
 | S3 | Editions in `suci-lake` (Delta); SHA-256 + ML-DSA/Ed25519 signing; per-Edition envelope keys (KMS stub) · **done**: Delta and Iceberg, composite signatures per node, checked on every read, crypto-shredding proof | F-LAKE-01/02, F-PRIV-01 (keys) |
 | S4 | Receiving Dock saga + outbox; Tier 1 extraction (frontmatter, tables, regex, Aho-Corasick); SSE progress · **done**: steps as shared work any node takes, recorded once; Tier 1 with check-digit identifiers, ~34k pages/s on 24 cores, bit-identical re-runs | F-DOCK-01, F-EXT-01 |
 | S5 | Object Lock / audit-trail mode; Java MCP skeleton (`search_catalog`, `get_edition`); REST v1 (stacks: browse, create, move; acquisitions: upload to a node; editions) · **done**: lake files under S3 Object Lock (COMPLIANCE) or a hash-chained audit trail, with a signed-head lake audit; MCP over the official Java SDK with the same visibility and audit as REST; Stacks browse, create, move and rename | F-LAKE-03, F-MCP-01, F-API-01 |
-| S6 | UI shell (FastAPI BFF + Rachana): Stacks screen (browse, create nodes, upload documents to a node) and Dock screen; leakage suite v1 | F-SEC-12 |
+| S6 | UI shell (FastAPI BFF + Rachana): Stacks screen (browse, create nodes, upload documents to a node) and Dock screen; leakage suite v1 · **done**: Stacks, Dock, People and keys, Cluster screens; leakage suite v1 (13 actors over REST and MCP, 2,833 probes, 0 findings, a control that proves it sees leaks); group commit to the lake and Editions read from their own file | F-SEC-12 |
 
 **R1 gate:** 1M Editions ingested; as-of replay of ACLs correct; leakage suite v1 green.
+**R1 gate result:** leakage suite v1 **green** (0 disclosures, 0 misses); as-of replay **correct** (about 80,000 answers per random history, 0 wrong over five seeds); ingest **547,226 Editions** on one node, 0 failed (the owner stopped the run at 55%: the million was not needed). See `suci-server/docs/LIMITS.md`.
 
 ---
 
@@ -127,7 +128,7 @@ The cluster is built from the start, not added at the end. Every sprint's work m
 | S3 | Lake commits under concurrency: Delta commit coordinator on PostgreSQL, Iceberg JDBC/REST catalog; conflict retry · **done**: one writer per Library in the cluster (PostgreSQL advisory lock), tested with 30 concurrent Editions on 3 nodes; Iceberg catalogs later |
 | S4 | Dock saga steps on the SKIP LOCKED work queue; SSE progress as stored events (`Last-Event-ID`) · **done**: claim take-over and fencing tested; 30 acquisitions spread over 3 nodes |
 | S5 | Idempotency keys on REST and MCP mutations; catalog position (LSN) for read-your-writes · **done**: one key per write, any node; eight racing retries make one Edition; reads wait for a WAL position |
-| S6 | UI: stateless BFF (signed cookie session), several nodes with failover and retry |
+| S6 | UI: stateless BFF (signed cookie session), several nodes with failover and retry · **done**: a node killed mid-run, 60 of 60 uploads made exactly once; claim takeover; master-key fingerprints |
 | S8 | PostgreSQL graph provider (graph in the catalog transaction); the graph outbox and its fenced, in-order writer for other providers |
 | S10 | ACL and scope caches keyed by epoch with `LISTEN/NOTIFY`; leakage suite run during epoch changes |
 | S16 | Answer Receipts from any node; Merkle-log sealing under its lease |
@@ -144,7 +145,7 @@ The cluster is built from the start, not added at the end. Every sprint's work m
 | S2 | Principals, groups, roles, permissions, scoped bitemporal role assignments; effective access = (ALLOW + role grants) − DENY, as of any date · **done** |
 | S3 | Separation-of-duties rules; administrators without content access; audit log of every admin action · **done early (S2)**: node roles (reader < writer < curator, admin) at any node, platform roles, no self-grant (four eyes), admin management view, system-admin reads flagged |
 | S5 | Management REST API for people, roles and assignments; `suci-admin` CLI · **done**: people, groups and agents API; agent Library Cards and personal keys (hashed, expiring, revocable); `suci-admin` over the REST API |
-| S6 | Admin UI v1: people, roles and assignments, Directory · **roles, Directory and audit log done early (S2)**; people and groups (next) |
+| S6 | Admin UI v1: people, roles and assignments, Directory · **done** (roles, Directory and audit log in S2; people, groups, agents and their keys in S6) |
 | S8 | SCIM 2.0 provisioning; group-to-role mapping; leaver revocation |
 | S9 | Maker-checker for administrative changes; approvals screen |
 | S11 | Access Explorer (who, what, why, as of) |
