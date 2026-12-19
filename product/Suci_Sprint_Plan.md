@@ -66,7 +66,7 @@
 | Sprint | Scope | Features |
 |---|---|---|
 | S7 | LinkML → OWL/SHACL pipeline; ontology Editions; **ontology association to nodes** (bindings at O=/OU=/DOC=/VER=, inherited, bitemporal): API and `ontology-bindings` screen, with impact preview · **done**: deterministic LinkML → OWL/SHACL bundles (suci-packs); signed, append-only ontology Editions; bitemporal bindings (nearest wins per ontology), impact preview that never counts hidden nodes; `/ontologies` screen; Fable gate passed with fixes (bounded request bodies across the API) | F-ONT-01, F-ONT-03 |
-| S8 | SHACL gate + Hold Shelf; PostgreSQL graph provider (SPARQL → SQL through the Graph SPI; per-hop index plans, inline scope); **bulk graph loader** (binary COPY, hashes in Java, indexes after); Edition graphs (Tier A) with PROV-O | F-ONT-02, F-KG-01 |
+| S8 | SHACL gate + Hold Shelf; PostgreSQL graph provider (SPARQL → SQL through the Graph SPI; per-hop index plans, inline scope); **bulk graph loader** (binary COPY, hashes in Java, indexes after); Edition graphs (Tier A) with PROV-O · **done**: SHACL Core gate (sh:sparql/sh:js refused) and Hold Shelf with four-eyes release; PostgreSQL provider with scope on every quad, SPARQL conformance against Jena; bulk loader 150k–210k quads/s; Edition graphs with PROV-O; leakage v2 (3,395 probes, 0 findings); Fable gate passed with 10 fixes (schema 0.17.2) | F-ONT-02, F-KG-01 |
 | S9 | Multi-graph routing to Domain KGs (Tier B); per-hop ACL SPARQL rewriter; **graph query API** (`POST /graph/query`, SPARQL, scoped), MCP `query_graph` and the `graph-explorer` screen; `suci-ml` Tier 2 (GLiNER via ONNX/gRPC) | F-KG-01, F-SEC-03, F-EXT-02 |
 | S10 | Facts as data (typed quantities, document tables in the lake); Tier 3 LLM gateway with budgets; **Graph Lens** (in-memory CSR traversal per server, scope as bitset, kept fresh from the outbox); graph-explorer on WebGL with expand-on-click and level of detail | F-KNW-02, F-EXT-03 |
 | S11 | Hybrid search (BM25 extension + pgvector + graph expansion, RRF); Iceberg parity through the `suci-lake` parity kit | F-SRCH-01, F-SEC-02 |
@@ -129,7 +129,7 @@ The cluster is built from the start, not added at the end. Every sprint's work m
 | S4 | Dock saga steps on the SKIP LOCKED work queue; SSE progress as stored events (`Last-Event-ID`) · **done**: claim take-over and fencing tested; 30 acquisitions spread over 3 nodes |
 | S5 | Idempotency keys on REST and MCP mutations; catalog position (LSN) for read-your-writes · **done**: one key per write, any node; eight racing retries make one Edition; reads wait for a WAL position |
 | S6 | UI: stateless BFF (signed cookie session), several nodes with failover and retry · **done**: a node killed mid-run, 60 of 60 uploads made exactly once; claim takeover; master-key fingerprints |
-| S8 | PostgreSQL graph provider (graph in the catalog transaction); the graph outbox and its fenced, in-order writer for other providers |
+| S8 | PostgreSQL graph provider (graph in the catalog transaction); the graph outbox and its fenced, in-order writer for other providers | · **done**: graph written in the catalog transaction; outbox relay in commit order with gap barriers and fencing
 | S10 | ACL and scope caches keyed by epoch with `LISTEN/NOTIFY`; leakage suite run during epoch changes |
 | S16 | Answer Receipts from any node; Merkle-log sealing under its lease |
 | S21 | Rolling upgrades and drain; a schema change by building a new database from the full schema file and switching to it (ADR-019); chaos tests: kill and pause nodes |
@@ -146,7 +146,7 @@ The cluster is built from the start, not added at the end. Every sprint's work m
 | S3 | Separation-of-duties rules; administrators without content access; audit log of every admin action · **done early (S2)**: node roles (reader < writer < curator, admin) at any node, platform roles, no self-grant (four eyes), admin management view, system-admin reads flagged |
 | S5 | Management REST API for people, roles and assignments; `suci-admin` CLI · **done**: people, groups and agents API; agent Library Cards and personal keys (hashed, expiring, revocable); `suci-admin` over the REST API |
 | S6 | Admin UI v1: people, roles and assignments, Directory · **done** (roles, Directory and audit log in S2; people, groups, agents and their keys in S6) |
-| S8 | SCIM 2.0 provisioning; group-to-role mapping; leaver revocation |
+| S8 | SCIM 2.0 provisioning; group-to-role mapping; leaver revocation · **done**: SCIM 2.0 with a four-eyes provisioner, held memberships and a one-transaction leaver |
 | S9 | Maker-checker for administrative changes; approvals screen |
 | S11 | Access Explorer (who, what, why, as of) |
 | S14 | Operations UI (cluster, queue, leases, graph store, jobs) |

@@ -156,3 +156,6 @@ Reconciled by the lead from two independent analyses (Fable and Opus). Builders 
 - **Node:** `GET /api/v1/graph/node`. `node.labels` and `node.types` are lists of strings. `edges[].other` is a W3C term `{type: uri|literal|bnode, value, datatype?, xml:lang?}`. `edges[].dir` is exactly `out` or `in`; `dir=both` returns both kinds.
 - **Errors** use the error envelope `{code, detail, queryId?}`. The fixed failure sentence is in `detail`, and `queryId` is a sibling field.
 - **Bounds:** `graphs` outside `editions|domain|all`, and `limit` or `timeoutMs` outside their bounds, answer 400 with one sentence.
+
+## Addendum: carried in from the S8 gate
+- **Term garbage collection after shredding.** Remove `rdf_terms` rows that no quad references once their graph is dropped by a shred (literals can hold plaintext). This must be safe with concurrent writers: lock the term rows (`FOR UPDATE`) and re-check for references in the same transaction, or run a periodic sweep that never races with the writer's insert-or-reuse of a term. Test: after a shred, no literal unique to that Edition remains in `rdf_terms`. Owner: lane C.
