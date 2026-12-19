@@ -19,7 +19,16 @@ S12 closes Release 2. At the gate (§6) the repositories are tagged `r2`.
 
 These are never cut: the pull feed, model cards, the Library Exam, the conformance kit and leakage suite against the external store, and the R2 gate.
 
-## Owner decisions (open: asked when this contract was written)
+## Owner decisions
+**Decided by the owner (after this contract was first written):**
+- **Decision 1:** the generic **SPARQL plugin** (`PlanToSparql`), certified on Fuseki. Neo4j (`PlanToCypher`) comes first in R3.
+- **Decision 2:** feed retention is **35 days**, configurable.
+- **Decision 3:** a new **`model-validator`** role approves model cards.
+- **Decision 6:** shredding on an external store is **allowed and documented**. Sūci deletes the graph, requires low log retention on the store, and records the limit in LIMITS.
+
+Decisions 4 and 5 keep the lead's defaults.
+
+The analysis follows.
 1. **First external graph store.** The two analyses disagree.
 
    | | Fable recommends Neptune, as a generic SPARQL plugin | Opus recommends Neo4j |
