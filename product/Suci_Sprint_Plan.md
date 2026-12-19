@@ -123,7 +123,7 @@ The cluster is built from the start, not added at the end. Every sprint's work m
 
 | Sprint | Clustering work |
 |---|---|
-| S2 | `cluster_members` (heartbeats), `cluster_leases` with fencing tokens · **done**; SWIM gossip, rendezvous auto-balancing, cluster map, UI failover client (ADR-022) · **done**; health endpoints and cluster map API · **done**; the 3-container cluster kit (next) |
+| S2 | `cluster_members` (heartbeats), `cluster_leases` with fencing tokens · **done**; SWIM gossip, rendezvous auto-balancing, cluster map, UI failover client (ADR-022) · **done**; health endpoints and cluster map API · **done**; the 3-container cluster kit (`suci-platform/cluster-kit`), failover proven, epoch on every answer · **done** |
 | S3 | Lake commits under concurrency: Delta commit coordinator on PostgreSQL, Iceberg JDBC/REST catalog; conflict retry |
 | S4 | Dock saga steps on the SKIP LOCKED work queue; SSE progress as stored events (`Last-Event-ID`) |
 | S5 | Idempotency keys on REST and MCP mutations; catalog position (LSN) for read-your-writes |
@@ -142,9 +142,9 @@ The cluster is built from the start, not added at the end. Every sprint's work m
 | Sprint | Work |
 |---|---|
 | S2 | Principals, groups, roles, permissions, scoped bitemporal role assignments; effective access = (ALLOW + role grants) − DENY, as of any date · **done** |
-| S3 | Separation-of-duties rules; administrators without content access; audit log of every admin action |
+| S3 | Separation-of-duties rules; administrators without content access; audit log of every admin action · **done early (S2)**: node roles (reader < writer < curator, admin) at any node, platform roles, no self-grant (four eyes), admin management view, system-admin reads flagged |
 | S5 | Management REST API for people, roles and assignments; `suci-admin` CLI |
-| S6 | Admin UI v1: people, roles and assignments, Directory |
+| S6 | Admin UI v1: people, roles and assignments, Directory · **roles, Directory and audit log done early (S2)**; people and groups (next) |
 | S8 | SCIM 2.0 provisioning; group-to-role mapping; leaver revocation |
 | S9 | Maker-checker for administrative changes; approvals screen |
 | S11 | Access Explorer (who, what, why, as of) |
