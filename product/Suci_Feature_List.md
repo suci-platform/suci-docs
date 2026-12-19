@@ -44,9 +44,9 @@ but not a differentiator.
 
 | Feature | | Release |
 |---|---|---|
-| Roles as bundles of permissions; built-in roles (System, Library and Wing Administrator, Curator, Contributor, Reader, Auditor, Compliance Officer, Examiner, Agent) and custom roles | | R1 |
+| Roles as bundles of permissions; built-in node roles held at any node (Reader, Writer, Curator, Admin) and platform roles (System Administrator, Auditor, Compliance Officer, Key Custodian, Examiner, Agent); custom roles | | R1 |
 | **Scoped, dated, bitemporal role assignments:** a role applies to a Directory subtree, with start and end dates and full history | **\*** | R1 |
-| Roles (reader, writer, curator, admin) at any node of the hierarchy; System Administrator holds every right at every node; separation of duties refuses conflicting roles | | R1–R3 |
+| Roles at any node; admins manage without reading content (need-to-know); System Administrator holds every right, its content reads flagged; no one grants themselves a role (four eyes); separation of duties | * | R1–R3 |
 | **Maker-checker for every administrative change**, signed into a tamper-evident audit log | **\*** | R2 |
 | **Access Explorer:** who can see this, what can this person see, and *why*, as of any date | **\*** | R2 |
 | OIDC login (Entra ID, Okta, Ping) and SCIM 2.0 provisioning; leavers revoked at once | | R1–R2 |

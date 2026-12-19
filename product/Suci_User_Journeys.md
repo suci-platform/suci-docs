@@ -10,11 +10,11 @@ Every feature named is in the [Product Document](Suci_Product_Document.md), and 
 | Person | Role in Sūci | What they mostly do |
 |---|---|---|
 | **Priya**, credit risk analyst | Reader | Asks questions, reads policies, compares versions |
-| **Marc**, policy owner, Market Risk | Contributor, Curator | Publishes new policy versions, handles the effect of changes |
+| **Marc**, policy owner, Market Risk | Curator (includes Writer and Reader) | Publishes new policy versions, handles the effect of changes |
 | **Aisha**, knowledge curator | Curator | Keeps content clean: Hold Shelf, ontology, Shelves |
 | **Daniel**, compliance officer | Compliance Officer | Obligations, attestations, legal holds, the Exam Room |
 | **An agent** in Copilot, Claude or watsonx | Agent | Works for a person through MCP, within that person's access |
-| **Elena**, Library administrator | Library Administrator | People, roles, access, approvals |
+| **Elena**, Library administrator | Admin at `o=Bank` | People, roles, access, approvals |
 | **An examiner** from the ECB, OSFI or the Fed | Examiner, time-boxed | Reviews evidence in the Exam Room |
 
 ---
@@ -150,17 +150,20 @@ Elena's screens are **People**, **Roles**, **Access Explorer** and **Approvals**
 
 - **A joiner:** SCIM creates the user from the bank's identity provider. Their group gives them the role *Reader* at
   `ou=Credit Risk,ou=Risk,o=Bank`.
-- **A mover:** a new group adds *Contributor* at `ou=Market Risk`, and the old role ends that day. History is kept, so the Time Machine
+- **A mover:** a new group adds *Writer* at `ou=Market Risk`, and the old role ends that day. History is kept, so the Time Machine
   still answers *what could they see in March?*
 - **A leaver:** access is revoked at once.
 - **Access Explorer:**
 
   > *Who can read* `cn=Board Minutes 2027-02,ou=Board,o=Bank` *?* → 14 people. For each, it shows **why**: the role, the
   > assignment, the ACL path, any wall.
-- **Maker-checker:** when Elena grants *Wing Administrator* for Treasury, the change waits in **Approvals** until a second
-  administrator approves it. The database refuses an approval by the person who proposed the change.
-- **Separation of duties:** Elena cannot read the board minutes herself. Administration does not grant content access. If she needs
-  it, she uses break-glass, with a reason and an expiry, and is reviewed.
+- **Maker-checker:** Elena grants *Admin* of Treasury to its new head directly. When she needs a role for herself, the request waits
+  in **Approvals** until a second person holding `change.approve` approves it. The database refuses an approval by the proposer or
+  by the person receiving the role.
+- **Need-to-know:** Elena manages the Board Wing from the **Directory** view (nodes, editions, windows, protection) but cannot read
+  the board minutes. Administration does not grant content access. If she needs it, she asks for Reader, and a second person approves.
+- **System Administrator:** the platform team's system administrators can read everything. Every such read is flagged, and Omar
+  (compliance) reviews the list of privileged reads each month.
 
 ---
 
