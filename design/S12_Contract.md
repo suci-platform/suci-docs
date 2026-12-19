@@ -1,0 +1,224 @@
+# Sprint 12 contract: change feed, model cards, Library Exam, first external graph store, R2 gate
+
+The lead reconciled this from two independent analyses (Fable and Opus), both of which read main at `ae51b4c` (end of S9, schema 0.18.0). Nothing from S10 or S11 exists in the code yet. S12 builds on what their contracts promise:
+- from S10: `publication_log` with `kind` and `card_id`, `OutboxCursor`, `llm_calls`, `LlmGateway`, `card_no`;
+- from S11: `embed_models`, search, the 10M bench.
+
+Builders follow [Builder_Rules.md](Builder_Rules.md).
+
+S12 closes Release 2. At the gate (§6) the repositories are tagged `r2`.
+
+**Rule for the whole sprint.** The feed, the exam reports and the plugin are new doors. Each answers only what the caller may read now, and nothing it returns may count, time or name what is hidden from it.
+
+**Cut line.** If S10 or S11 carry over, they finish first. S12 is then cut in this order:
+1. the live run of the external store on its real service, if that needs infrastructure the owner has not provided;
+2. webhooks (the pull feed stays);
+3. the Anthropic adapter;
+4. console screens beyond read-only;
+5. the PDF carry-over.
+
+These are never cut: the pull feed, model cards, the Library Exam, the conformance kit and leakage suite against the external store, and the R2 gate.
+
+## Owner decisions (open: asked when this contract was written)
+1. **First external graph store.** The two analyses disagree.
+
+   | | Fable recommends Neptune, as a generic SPARQL plugin | Opus recommends Neo4j |
+   |---|---|---|
+   | Why | `PlanToSparql` is already owed (S9 deferral), so one compiler serves Neptune and every SPARQL store. SPARQL semantics match the Jena oracle. Tested on Apache Jena Fuseki with no AWS. | It runs on-premises and on any cloud, which matters to EU and Canadian banks. It is testable locally with `neo4j-harness`. |
+   | Cost | AWS only. Certifying on real Neptune needs an AWS account. | A second compiler (`PlanToCypher`). A quad-to-property-graph mapping. `neo4j-harness` is GPLv3 (test scope only, never shipped). Banks need Enterprise for HA. |
+
+   Both: the Neo4j Java driver is Apache-2.0 and Neo4j Community is GPLv3 (both verified on the web); Sūci never bundles a GPL server.
+
+   **The lead's default, if the owner does not choose:** a generic `sparql` plugin (`PlanToSparql`), certified on Fuseki in S12, with Neo4j (`PlanToCypher`) first in R3.
+2. **Retention of the feed log:** keep everything (Fable) or 35 days (Opus). Default 35 days, configurable.
+3. **Who approves model cards:** a new `model-validator` role (both analyses), not the existing `examiner`, which is the external Exam Room role and holds `content.read`.
+4. **Webhooks in R2?** Default: built if time allows, below the cut line. Registering one is always maker-checker.
+5. **Exam thresholds:** must a threshold miss block the `r2` tag? Default: leakage findings and non-determinism block; quality scores are reported, not blocking, in R2.
+6. **Shredding on an external store:** the remote store's own logs and backups may keep plaintext after DROP GRAPH. Should external stores hold only NONE-protected (non-shreddable) tiers, or accept this with a LIMITS entry? Default: a LIMITS entry plus a required log-retention setting.
+
+## 0. Foundation (one Opus builder, first)
+- **Schema 0.20.0 → 0.21.0.**
+  - `publication_log` gains `tx_id xid8`, `subject TEXT NULL` (an ontology IRI, card id or exam run id) and the new kinds below. Rows are written in the transaction of the change they describe.
+  - New tables: `feed_subscriptions`, `feed_deliveries` (only rows in flight or dead), `model_cards`, `extraction_runs`, `exam_runs`.
+  - Permissions `model.approve`, `exam.run`, `feed.manage`; role `model-validator`, which has no `content.read`.
+  - Maker-checker kinds `model.card.approve`, `model.card.retire`, `feed.webhook.create`.
+  - `work_queue` kinds `exam.run` and `feed.sweep`; `cache_epochs` row `models`.
+- **One horizon class.** The relay's snapshot-horizon read (`tx_id < pg_snapshot_xmin`, plus the contiguity barrier) becomes the one shared `OutboxCursor` (S10), used by the relay and the feed.
+- **Plugin class loader fix.** Today the plugin loader's parent is the whole server class path (`GraphProviders.java:81`), so a plugin sees Netty, Jackson and the rest, contrary to its javadoc.
+  - A filtering parent exposes only `com.ash.suci.graph.*`, the settings package and the JDK.
+  - Test: a plugin carrying a conflicting Netty loads.
+  - `graph.plugin-sha256` in `suci.yaml`: the server refuses a jar that does not match. The class loader isolates libraries, not trust: Java 25 has no security manager.
+- **External-store plumbing.**
+  - `OutboxOnlyWriter`: when `sameTransactionAsCatalog` is false, the Dock writes registry and outbox rows only. Today `GraphStores.writer()` throws (`GraphStores.java:44`).
+  - One store instance shared by `GraphStores` and the relay (today the relay opens a second one).
+  - `ScopedGraphReader` wraps any provider that is not same-transaction: `PgGraphScopes.expand` → `ValuesScopeRewriter` → the store. The plugin never sees a `Subtrees` rule. Today nothing in `src/main` calls either.
+- **`suci-graph-kit` module.** The conformance cases and the Jena oracle move out of `suci-graph-pg/src/test` into a module parameterised by a `GraphStore` factory. PostgreSQL runs it unchanged.
+- **`models.lock` v2** (Java reader in `suci-ml-client`, the same file the worker checks). Each entry has `role` (tier2, embed, llm), `source`, `revision`, `licence` and its evidence, `files` with SHA-256 (or, for a hosted LLM, `runtime{provider, model}` and no files), and `card{path, sha256}`.
+
+## 1. Change feed (F-EVT-01). Fable owns the scope rule and gates the lane.
+**Delivery.**
+- `GET /api/v1/feed?cursor=&under=&kinds=&limit≤500&wait≤25s`: pull, long-poll, and the same endpoint as SSE. The MCP resource is `events`.
+- No new infrastructure. Kafka and RabbitMQ come later as sinks reading this feed (the product document names them; deferred).
+
+**Kinds, by audience,** so a reader never learns why something disappeared:
+- **Reader** (`content.read`):
+  - `volume.edition.changed {callNumber, from, to}`, where `to = null` means "you no longer see an Edition". Quarantine, shred, window close and supersession all look the same.
+  - `ontology.published`.
+- **Curator** (`content.curate` at the node): `edition.published`, `superseded`, `quarantined`, `released`, `held`, `unheld`, `shredded`, `window.opened`, `window.closed`.
+- **Governance:**
+  - `acl.changed` and `role.changed`, only to `audit.read` or `acl.manage` at the node;
+  - `model.card.approved` and `exam.completed`, to `model.approve`.
+
+**Window events.** A window boundary has no writing transaction. A sweeper under a lease writes the event, with the event's time set to the boundary, not the sweep.
+
+**Visibility.**
+- An event is delivered only if the subscriber could read its subject **as of the event and also now**:
+  - a later grant does not back-fill history;
+  - a later revocation hides the past;
+  - auditors with `audit.read` follow the as-of rule alone;
+  - `shredded` is judged just before the shred.
+- For reader kinds, the reader's view must actually have changed: compare `reader_edition` before and after. A held or not-yet-effective Edition produces nothing until it shows.
+- Agents are intersected with every active person behind them, at every call.
+
+**Thin events.** The body holds only `eventId, kind, at, callNumber, editionNo`. No title, no text, no content hash: a hash allows confirmation attacks after a shred. Details come through the normal scoped API.
+
+**No gaps, no counts.**
+- `eventId = HMAC(subscription key, position)`.
+- The cursor is opaque: AES-GCM over `{subscription, position, pending barrier}`, bound to the subscription.
+- A page is `{events, cursor}` and nothing else: no `hasMore`, no lag, no total.
+- Each call scans a **fixed window of positions** (default 5,000, or up to the horizon), scope-first on `ltree_path`. The work therefore depends on global volume, not on what is hidden from this caller.
+- Long-poll replies are padded to the wait boundary.
+- **Residual:** the global event rate can be estimated from response time. It is recorded in LIMITS, with an opt-in K-S probe.
+
+**Order and delivery.**
+- Total order by position; at-least-once; consumers deduplicate on `eventId`.
+- Served only below the shared horizon, so a long transaction delays every subscriber and never makes one skip. Same LIMITS entry and metric as the relay.
+
+**Retention and replay.**
+- Replay from any cursor inside retention. A cursor older than that answers `410` with one sentence.
+- `GET /feed/snapshot` pages through what the subscriber sees now. Its cursor is taken in the same REPEATABLE READ transaction.
+- Pruning runs through one `SECURITY DEFINER` function; the table is otherwise append-only by trigger.
+
+**Webhooks (below the cut line).**
+- `Suci-Signature: t=…,v1=HMAC-SHA256(secret, t.body)`.
+- Retries for 24 h, then DEAD, with a redeliver call. In order per subscription, under shard leases with fencing.
+- An egress guard refuses private and link-local addresses unless allow-listed, follows no redirects and pins DNS.
+- Registering one is maker-checker for people and agents alike; an agent's sponsor proposes.
+
+**Load.** 200 Editions/s gives about 400 log rows/s. A pull answers in p95 under 150 ms at 50 subscribers (S12 bench).
+
+## 2. Model cards (F-AI-04 basic)
+**Storage.** `model_cards`, append-only, one row per (model, version):
+- `kind` EXTRACT_T1 (the rule pack), EXTRACT_T2, EMBED, LLM;
+- the lock entry and its SHA-256;
+- intended use, out-of-scope use, limits, training-data statement, risk tier, owner, monitoring and human oversight (SR 11-7 / OSFI E-23 / EU AI Act fields);
+- linked exam runs;
+- state DRAFT → PROPOSED → APPROVED → RETIRED;
+- `card_sha256` over canonical JSON.
+
+Cards ship as files in suci-ml and are approved inside the bank's own installation.
+
+**Approval.**
+- `model.card.approve` through `admin_changes`: no self-approval, a stale basis is refused, and an agent and its sponsor count as one person.
+- Approval needs a passing exam run on that exact hash.
+
+**Links.**
+- `extraction_runs(card_id, tier, model_card_id, models_lock_sha256, at)`: one row per Edition and tier, not per mention.
+- `embed_models.model_card_id` and `llm_calls.model_card_id`.
+
+**Gate.** In production, Tier 2, embedding and Tier 3 refuse to run on real documents unless the worker's reported lock hash matches an APPROVED card. A held run shows on the Dock with one sentence. Old output keeps its old card; re-extract and re-embed are jobs.
+
+**API and console.** `GET/POST /api/v1/models/cards`, `/{id}/versions`, `/{id}/propose`. The console screen `/library-exam` lists cards, their history and linked runs; approval goes through `/admin/approvals`.
+
+## 3. Library Exam harness (suci-eval)
+- **An exam** is YAML in `suci-eval/exams/`:
+  - `id`, `version`, `kind` (T1_EXTRACT, T2_EXTRACT, SEARCH, LEAKAGE);
+  - a corpus manifest (`exam-corpus.lock`, SHA-256 per file, from `suci-testdata/bank-of-example`);
+  - items (gold spans and labels, or a query with a reader, an as-of date and expected Call Numbers);
+  - thresholds.
+- **Its own Library.** The corpus is acquired into a dedicated exam Library. The runner is a SERVICE principal with READ there only, so an exam never reads bank data.
+- **Scores:**
+  - precision, recall and F1 per label for Tier 1 and Tier 2 (exact span, plus IoU ≥ 0.5);
+  - recall@k and nDCG@10 for search;
+  - determinism hashes of Tier 1 and Tier 2 output across two runs;
+  - **leakage:** every question is also asked by a reader who must see nothing, and any hit fails the exam.
+- **Report.**
+  - Canonical JSON plus markdown, signed with the Edition signer (ML-DSA-65 + Ed25519).
+  - Stored in `exam_runs` with the exam, corpus and model-card hashes, and written to the feed as `exam.completed`.
+  - Tier 3 runs from the replay cache or is marked a non-deterministic component.
+- **Runs:**
+  - CLI `suci-eval exam run` over HTTP, as the leakage suite does;
+  - API job `POST /api/v1/exams/{id}/runs` (work kind `exam.run`), permission `exam.run` (`model-validator`, `compliance-officer`).
+  - A report is all-or-nothing: a caller without READ on the whole exam Library sees no report.
+- **Size:** grow the 12 scenarios to about 60, and add about 200 labelled spans (Haiku writes them, Sonnet checks them).
+
+## 4. External graph store (owner decision 1)
+Whichever store is chosen:
+- **It reads only through `ScopedGraphReader`.** The plugin refuses a plan with no graph restriction; the kit proves no plan reaches it without one.
+  - A hidden constant graph still costs a round trip, against `urn:suci:graph:nothing`.
+  - `maxScopeGraphs` starts at 2,000 and is measured. Above it, the existing one-sentence refusal.
+- **Remote error text is never passed on,** since it may quote data. Time limits are enforced on the client as well as by hint.
+- **As-of.** Edition graphs are immutable, so as-of works through the expansion. As-of reads of DOMAIN graphs on an external store are refused with one sentence.
+- **Writes** go through the relay, unchanged. Position and fencing token are updated with a condition on the token.
+- **Shred** is confirmed only when the store's position is at or past the DropGraph position. Remote log retention is set low and recorded in LIMITS (owner decision 6).
+- **Proof:**
+  - `suci-graph-kit` and `GraphLeakageServerTest` both run with `graph.provider` set to the plugin;
+  - a K-S timing test records the store's hidden-term and hub fan-out residual. The S9 residual returns on any store whose index is not graph-first.
+- **Packaging:** its own module, assembled into `target/plugins/<name>/`, never on the server's class path. AWS SigV4 is signed by hand, to keep the AWS SDK out.
+
+**SPARQL route (default):** `PlanToSparql` + the `sparql` plugin, certified on Fuseki. A Neptune run is one gated test, given an AWS account.
+
+**Neo4j route:**
+- `PlanToCypher`; statements become relationships carrying `g`, `cardNo` and `tx`; literals become nodes.
+- Kit run with `neo4j-harness` in test scope, after checking that it runs on Java 25.
+
+**AGE:** benchmarked against the chosen store only if the S10 10M bench misses its deep-path target. Below the cut line.
+
+## 5. Carried items
+- **Anthropic adapter for `LlmGateway`:** the official Java SDK (licence to be checked before use), a pinned model id, refusals mapped to `POLICY`. Production still refuses `external` unless the owner says otherwise.
+- The S11 PDF step, if it slipped.
+- NOTICE entries for gRPC (Apache-2.0) and protobuf (BSD-3), if still missing.
+
+## 6. R2 gate (Fable, last). Tag `r2` on one commit, from a fresh database built from the full schema file.
+1. Leakage v6 (feed, cards, exams, the external store): 0 findings, and the planted-leak control fires.
+2. Search p95 under 200 ms at 10M chunks (S11 bench, rerun).
+3. Tier 1 and Tier 2 bit-identical across two runs and two worker counts.
+4. Feed: no lost event over 1M positions with out-of-order commits; kill-and-resume replay shows duplicates only; a long transaction makes the feed wait and never skip.
+5. Conformance kit and leakage green on PostgreSQL and the external store; its K-S result recorded.
+6. Every model in use has an APPROVED card whose hash matches `models.lock`, with a signed exam report attached. A model swap without a card is refused.
+7. Full Maven verify, console pytest, suci-ml and suci-testdata pytest green; LIMITS and CHANGELOG (Release 2) updated; test databases, buckets and volumes removed.
+
+One script runs these checks and writes the gate report as a signed Library Exam report: the first one.
+
+## 7. Lanes
+| Lane | Model | Owns |
+|---|---|---|
+| s12-foundation (first) | Opus | §0. Sole editor of schema, `ServerConfiguration` and the sitemap |
+| s12-feed | Opus; Fable owns the scope rule and gates | `app/feed/*`, cursor crypto, sweeper, webhooks |
+| s12-cards | Sonnet; Haiku writes card and lock entries | `app/models/*`, change handlers, the model gate |
+| s12-exam | Opus harness; Haiku items; Sonnet report | `suci-eval/exam/*`, CLI, job |
+| s12-store | Opus; Fable gate | `PlanToSparql` or `PlanToCypher`, the plugin module |
+| s12-anthropic | Sonnet | the adapter |
+| s12-console | Sonnet | `/feed`, `/library-exam` (read-only), cards in `/admin/approvals` |
+| s12-leakage | Fable designs, Opus builds | v6 |
+| s12-bench | Sonnet; Haiku generators | feed load, store hops |
+| s12-gate (last) | Fable | §6 |
+
+**Order:** foundation → feed ∥ cards ∥ store → exam (needs cards) → leakage v6 → bench → gate.
+
+**Risks:**
+- S10 and S11 carry-over.
+- The feed is a new door with time and count channels.
+- `PlanToSparql` must round-trip every plan node the kit uses.
+- The size of a scope against a remote store's request limits.
+- Feed volume of about 2.5 GB/day at full ingest.
+
+**Deferred:**
+- Kafka and RabbitMQ sinks;
+- whichever store is not chosen;
+- materialised Shelf graphs;
+- DOMAIN as-of on external stores;
+- Domain KG change events;
+- per-event signatures (a per-subscriber hash chain would reveal hidden events, so completeness cannot be proved to a reader: stated in LIMITS);
+- grounding rate (R3);
+- the exam dashboard and release blocking on quality (R4).
