@@ -16,6 +16,7 @@
 | [**Test strategy**](product/Suci_Test_Strategy.md) | Test levels, test data, conformance kits, leakage suite, release gates (command-line Maven builds) |
 | [**Feature list**](product/Suci_Feature_List.md) | High-level features; an asterisk marks where Sūci is ahead of IBM, OpenText, Hyland, Box, M-Files |
 | [**Sprint plan**](product/Suci_Sprint_Plan.md) | Sprint 0 and sprints 1–36, releases R1–R5 |
+| [**Entra ID integration**](product/Suci_Entra_ID_Integration.md) | Sign-in with Microsoft Entra ID (or any OIDC provider): the flow, every check, identities to Library Cards, setup, operations, limits |
 | [Logo proposals](brand/proposals/README.md) | Six logo proposals; **F (Books in a DAG) chosen** |
 | `Suci_Product_Vision_and_Architecture-v2.docx` | The earlier v2.0 charter, kept for history; superseded by the Product Document |
 
@@ -38,6 +39,7 @@
 README.md                         this page
 LICENSE                           proprietary licence
 product/Suci_Product_Document.md  the product document
+product/Suci_Entra_ID_Integration.md  sign-in with Microsoft Entra ID
 product/Suci_Sprint_Plan.md       the sprint plan
 product/images/                   its figures (SVG)
 brand/proposals/                  logo proposals (SVG)

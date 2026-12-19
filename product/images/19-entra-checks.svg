@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="600" viewBox="0 0 1280 600" role="img" aria-label="Every check, and the attack it stops">
+<title>Every check, and the attack it stops</title>
+<defs>
+  <linearGradient id="am" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6c76a"/><stop offset="1" stop-color="#e8a33a"/></linearGradient>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9fb0d0"/></marker>
+  <marker id="ahA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e8a33a"/></marker>
+  <marker id="ahT" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3cc6b4"/></marker>
+  <marker id="ahR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f07a8a"/></marker>
+  <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity=".35"/></filter>
+  <linearGradient id="bgG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#101a30"/><stop offset="1" stop-color="#0b1222"/></linearGradient>
+  <linearGradient id="amG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e8a33a"/><stop offset="1" stop-color="#f6c76a"/></linearGradient>
+  <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#ffffff" stroke-opacity=".025"/></pattern>
+</defs>
+<rect width="1280" height="600" rx="14" fill="url(#bgG)"/>
+<rect width="1280" height="600" rx="14" fill="url(#grid)"/>
+<g font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+<text x="32" y="46" font-size="24" fill="#e8edf7" font-weight="700" text-anchor="start">Every check, and the attack it stops</text>
+<rect x="32" y="58" width="56" height="4" rx="2" fill="url(#amG)"/>
+<text x="100" y="63" font-size="13" fill="#9fb0d0" font-weight="400" text-anchor="start">ID tokens are verified by Sūci Server with the JDK alone</text>
+<rect x="42" y="100" width="590" height="66" rx="12" fill="#000" fill-opacity=".28"/><rect x="40" y="96" width="590" height="66" rx="12" fill="#16213a" stroke="#2b3b63" stroke-width="1.2"/>
+<rect x="40" y="96" width="5" height="66" rx="2.5" fill="#e8a33a"/>
+<text x="60" y="123" font-size="15" fill="#e8edf7" font-weight="700" text-anchor="start">Signature</text>
+<text x="60" y="145" font-size="12.5" fill="#9fb0d0" font-weight="400" text-anchor="start">RS256/384/512 with a key Entra publishes</text>
+<text x="615" y="123" font-size="11" fill="#6c7ea3" font-weight="400" text-anchor="end">stops</text>
+<text x="615" y="145" font-size="12.5" fill="#e8a33a" font-weight="600" text-anchor="end">a forged or altered token</text>
+<rect x="652" y="100" width="590" height="66" rx="12" fill="#000" fill-opacity=".28"/><rect x="650" y="96" width="590" height="66" rx="12" fill="#16213a" stroke="#2b3b63" stroke-width="1.2"/>
+<rect x="650" y="96" width="5" height="66" rx="2.5" fill="#e8a33a"/>
+<text x="670" y="123" font-size="15" fill="#e8edf7" font-weight="700" text-anchor="start">alg</text>
+<text x="670" y="145" font-size="12.5" fill="#9fb0d0" font-weight="400" text-anchor="start">never none, never HS256</text>
+<text x="1225" y="123" font-size="11" fill="#6c7ea3" font-weight="400" text-anchor="end">stops</text>
+<text x="1225" y="145" font-size="12.5" fill="#e8a33a" font-weight="600" text-anchor="end">algorithm-confusion attacks</text>
+<rect x="42" y="180" width="590" height="66" rx="12" fill="#000" fill-opacity=".28"/><rect x="40" y="176" width="590" height="66" rx="12" fill="#16213a" stroke="#2b3b63" stroke-width="1.2"/>
+<rect x="40" y="176" width="5" height="66" rx="2.5" fill="#e8a33a"/>
+<text x="60" y="203" font-size="15" fill="#e8edf7" font-weight="700" text-anchor="start">Issuer</text>
+<text x="60" y="225" font-size="12.5" fill="#9fb0d0" font-weight="400" text-anchor="start">exactly the configured tenant</text>
+<text x="615" y="203" font-size="11" fill="#6c7ea3" font-weight="400" text-anchor="end">stops</text>
+<text x="615" y="225" font-size="12.5" fill="#e8a33a" font-weight="600" text-anchor="end">a token from another tenant</text>
+<rect x="652" y="180" width="590" height="66" rx="12" fill="#000" fill-opacity=".28"/><rect x="650" y="176" width="590" height="66" rx="12" fill="#16213a" stroke="#2b3b63" stroke-width="1.2"/>
+<rect x="650" y="176" width="5" height="66" rx="2.5" fill="#e8a33a"/>
+<text x="670" y="203" font-size="15" fill="#e8edf7" font-weight="700" text-anchor="start">Audience</text>
+<text x="670" y="225" font-size="12.5" fill="#9fb0d0" font-weight="400" text-anchor="start">this application's client id (azp if several)</text>
+<text x="1225" y="203" font-size="11" fill="#6c7ea3" font-weight="400" text-anchor="end">stops</text>
+<text x="1225" y="225" font-size="12.5" fill="#e8a33a" font-weight="600" text-anchor="end">a token minted for another app</text>
+<rect x="42" y="260" width="590" height="66" rx="12" fill="#000" fill-opacity=".28"/><rect x="40" y="256" width="590" height="66" rx="12" fill="#16213a" stroke="#2b3b63" stroke-width="1.2"/>
+<rect x="40" y="256" width="5" height="66" rx="2.5" fill="#e8a33a"/>
+<text x="60" y="283" font-size="15" fill="#e8edf7" font-weight="700" text-anchor="start">Expiry</text>
+<text x="60" y="305" font-size="12.5" fill="#9fb0d0" font-weight="400" text-anchor="start">exp and iat, 60 s skew</text>
+<text x="615" y="283" font-size="11" fill="#6c7ea3" font-weight="400" text-anchor="end">stops</text>
+<text x="615" y="305" font-size="12.5" fill="#e8a33a" font-weight="600" text-anchor="end">an old or pre-dated token</text>
+<rect x="652" y="260" width="590" height="66" rx="12" fill="#000" fill-opacity=".28"/><rect x="650" y="256" width="590" height="66" rx="12" fill="#16213a" stroke="#2b3b63" stroke-width="1.2"/>
+<rect x="650" y="256" width="5" height="66" rx="2.5" fill="#e8a33a"/>
+<text x="670" y="283" font-size="15" fill="#e8edf7" font-weight="700" text-anchor="start">Nonce</text>
+<text x="670" y="305" font-size="12.5" fill="#9fb0d0" font-weight="400" text-anchor="start">the one made for this sign-in</text>
+<text x="1225" y="283" font-size="11" fill="#6c7ea3" font-weight="400" text-anchor="end">stops</text>
+<text x="1225" y="305" font-size="12.5" fill="#e8a33a" font-weight="600" text-anchor="end">token injection and replay</text>
+<rect x="42" y="340" width="590" height="66" rx="12" fill="#000" fill-opacity=".28"/><rect x="40" y="336" width="590" height="66" rx="12" fill="#16213a" stroke="#2b3b63" stroke-width="1.2"/>
+<rect x="40" y="336" width="5" height="66" rx="2.5" fill="#3cc6b4"/>
+<text x="60" y="363" font-size="15" fill="#e8edf7" font-weight="700" text-anchor="start">PKCE</text>
+<text x="60" y="385" font-size="12.5" fill="#9fb0d0" font-weight="400" text-anchor="start">S256 verifier only the server holds</text>
+<text x="615" y="363" font-size="11" fill="#6c7ea3" font-weight="400" text-anchor="end">stops</text>
+<text x="615" y="385" font-size="12.5" fill="#3cc6b4" font-weight="600" text-anchor="end">a stolen authorization code</text>
+<rect x="652" y="340" width="590" height="66" rx="12" fill="#000" fill-opacity=".28"/><rect x="650" y="336" width="590" height="66" rx="12" fill="#16213a" stroke="#2b3b63" stroke-width="1.2"/>
+<rect x="650" y="336" width="5" height="66" rx="2.5" fill="#3cc6b4"/>
+<text x="670" y="363" font-size="15" fill="#e8edf7" font-weight="700" text-anchor="start">State</text>
+<text x="670" y="385" font-size="12.5" fill="#9fb0d0" font-weight="400" text-anchor="start">single use, 10 minutes, in the catalogue</text>
+<text x="1225" y="363" font-size="11" fill="#6c7ea3" font-weight="400" text-anchor="end">stops</text>
+<text x="1225" y="385" font-size="12.5" fill="#3cc6b4" font-weight="600" text-anchor="end">replaying a callback</text>
+<rect x="42" y="420" width="590" height="66" rx="12" fill="#000" fill-opacity=".28"/><rect x="40" y="416" width="590" height="66" rx="12" fill="#16213a" stroke="#2b3b63" stroke-width="1.2"/>
+<rect x="40" y="416" width="5" height="66" rx="2.5" fill="#5b9cf0"/>
+<text x="60" y="443" font-size="15" fill="#e8edf7" font-weight="700" text-anchor="start">Browser</text>
+<text x="60" y="465" font-size="12.5" fill="#9fb0d0" font-weight="400" text-anchor="start">signed cookie must match the state</text>
+<text x="615" y="443" font-size="11" fill="#6c7ea3" font-weight="400" text-anchor="end">stops</text>
+<text x="615" y="465" font-size="12.5" fill="#5b9cf0" font-weight="600" text-anchor="end">login CSRF (signing you in as someone else)</text>
+<rect x="652" y="420" width="590" height="66" rx="12" fill="#000" fill-opacity=".28"/><rect x="650" y="416" width="590" height="66" rx="12" fill="#16213a" stroke="#2b3b63" stroke-width="1.2"/>
+<rect x="650" y="416" width="5" height="66" rx="2.5" fill="#f07a8a"/>
+<text x="670" y="443" font-size="15" fill="#e8edf7" font-weight="700" text-anchor="start">MFA</text>
+<text x="670" y="465" font-size="12.5" fill="#9fb0d0" font-weight="400" text-anchor="start">amr includes mfa (production insists)</text>
+<text x="1225" y="443" font-size="11" fill="#6c7ea3" font-weight="400" text-anchor="end">stops</text>
+<text x="1225" y="465" font-size="12.5" fill="#f07a8a" font-weight="600" text-anchor="end">a password-only sign-in</text>
+<rect x="42" y="500" width="590" height="66" rx="12" fill="#000" fill-opacity=".28"/><rect x="40" y="496" width="590" height="66" rx="12" fill="#16213a" stroke="#2b3b63" stroke-width="1.2"/>
+<rect x="40" y="496" width="5" height="66" rx="2.5" fill="#f07a8a"/>
+<text x="60" y="523" font-size="15" fill="#e8edf7" font-weight="700" text-anchor="start">Who</text>
+<text x="60" y="545" font-size="12.5" fill="#9fb0d0" font-weight="400" text-anchor="start">oid must be a known, active person</text>
+<text x="615" y="523" font-size="11" fill="#6c7ea3" font-weight="400" text-anchor="end">stops</text>
+<text x="615" y="545" font-size="12.5" fill="#f07a8a" font-weight="600" text-anchor="end">a stranger in the tenant</text>
+<rect x="652" y="500" width="590" height="66" rx="12" fill="#000" fill-opacity=".28"/><rect x="650" y="496" width="590" height="66" rx="12" fill="#16213a" stroke="#2b3b63" stroke-width="1.2"/>
+<rect x="650" y="496" width="5" height="66" rx="2.5" fill="#5b9cf0"/>
+<text x="670" y="523" font-size="15" fill="#e8edf7" font-weight="700" text-anchor="start">Return</text>
+<text x="670" y="545" font-size="12.5" fill="#9fb0d0" font-weight="400" text-anchor="start">a path on the console only</text>
+<text x="1225" y="523" font-size="11" fill="#6c7ea3" font-weight="400" text-anchor="end">stops</text>
+<text x="1225" y="545" font-size="12.5" fill="#5b9cf0" font-weight="600" text-anchor="end">an open redirect to a phishing site</text>
+</g>
+</svg>

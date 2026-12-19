@@ -750,8 +750,111 @@ def waterfall():
     svg("16-extraction-waterfall", w, h, "\n".join(b), "Extraction waterfall")
 
 
+# ---------------------------------------------------------------- 17 Entra ID sign-in sequence
+def entra_sequence():
+    w, h = 1280, 820
+    b = [header(w, "Sign-in with Microsoft Entra ID", "authorization code flow with PKCE · the server checks everything")]
+    lanes = [("Browser", "the person", SKY), ("Sūci console", "thin: carries, never decides", BLUE),
+             ("Sūci Server", "any node of the cluster", AMBER), ("Card Catalog", "PostgreSQL · schema suci", TEAL),
+             ("Entra ID", "the bank's tenant", VIOLET)]
+    xs = [120, 360, 620, 880, 1140]
+    for (name, sub, c), x in zip(lanes, xs):
+        b.append(R(x - 95, 92, 190, 56, SURF, c, 12, 1.5, shadow=True))
+        b.append(T(x, 116, name, 15, TEXT, 700, "middle"))
+        b.append(T(x, 136, sub, 11, MUTED, 400, "middle"))
+        b.append(f'<line x1="{x}" y1="150" x2="{x}" y2="{h - 40}" stroke="{c}" stroke-opacity=".35" stroke-width="2" stroke-dasharray="4 6"/>')
+    steps = [
+        (0, 1, "GET /login/oidc", SKY, ""),
+        (1, 2, "POST /api/v1/auth/oidc/start (service token)", BLUE, ""),
+        (2, 3, "keep state · nonce · verifier", AMBER, ""),
+        (2, 1, "authorize URL + state", AMBER, ""),
+        (1, 0, "303 to Entra · cookie = signed state", BLUE, ""),
+        (0, 4, "sign in · MFA · Conditional Access", SKY, ""),
+        (4, 0, "303 /login/oidc/callback?code&state", VIOLET, ""),
+        (0, 1, "callback: cookie must match state", SKY, "login CSRF stops here"),
+        (1, 2, "POST /api/v1/auth/oidc/finish {state, code}", BLUE, ""),
+        (2, 3, "take(state): deleted at once", AMBER, "replay stops here"),
+        (2, 4, "code + verifier (+ secret) → ID token", AMBER, ""),
+        (2, 2, "verify: keys · iss · aud · exp · nonce · amr=mfa", AMBER, "forgery stops here"),
+        (2, 3, "person by oid · group claim → memberships", AMBER, ""),
+        (2, 1, "the person, as the server knows them", AMBER, ""),
+        (1, 2, "POST /api/v1/auth/sessions → session", BLUE, ""),
+        (1, 0, "303 + session cookie", BLUE, ""),
+    ]
+    y = 182
+    for k, (a, z, label, c, note) in enumerate(steps, 1):
+        x1, x2 = xs[a], xs[z]
+        b.append(num(min(x1, x2) - 22 if a != z else x1 - 22, y - 4, str(k), c, 11))
+        if a == z:
+            b.append(f'<path d="M{x1},{y - 6} h60 v16 h-58" fill="none" stroke="{c}" stroke-width="1.8" marker-end="url(#ahA)"/>')
+            b.append(T(x1 + 70, y + 4, label, 12.5, TEXT))
+        else:
+            b.append(A(x1 + (6 if x2 > x1 else -6), y, x2 + (-6 if x2 > x1 else 6), y, c, None, 1.8, "ahA" if c == AMBER else "ah"))
+            b.append(T((x1 + x2) / 2, y - 8, label, 12.5, TEXT, 500, "middle"))
+        if note:
+            b.append(pill(1010 if a != 2 or z != 2 else 1010, y - 16, note, ROSE, 11)[0])
+        y += 38
+    svg("17-entra-sequence", w, h, "\n".join(b), "Sign-in with Microsoft Entra ID")
+
+
+# ---------------------------------------------------------------- 18 Entra identities to Library Cards
+def entra_mapping():
+    w, h = 1280, 560
+    b = [header(w, "From an Entra identity to a Library Card", "Entra says who; Sūci decides what")]
+    b.append(card(40, 100, 330, 200, "Entra ID token", ["• oid  7f3c…  (the person, forever)", "• preferred_username  priya@bank",
+                                                        "• groups  [g-risk, g-credit, …]", "• amr  [pwd, mfa]", "• signed by the tenant's key"], VIOLET))
+    b.append(card(475, 100, 330, 200, "Sūci principals", ["• priya  external_id = 7f3c…", "• risk-analysts  GROUP  ext = g-risk",
+                                                         "• credit-team  GROUP  ext = g-credit", "• unknown group ids: ignored",
+                                                         "• unknown person: refused"], TEAL))
+    b.append(card(910, 100, 330, 200, "Roles at nodes", ["• risk-analysts: reader @ ou=Risk", "• credit-team: writer @ ou=Credit",
+                                                        "• priya: curator @ Credit Policy", "• granted in Sūci, four eyes", "• dated, bitemporal"], AMBER))
+    b.append(A(372, 200, 470, 200, VIOLET, None, 2.2))
+    b.append(T(421, 190, "match", 12, MUTED, 500, "middle"))
+    b.append(A(807, 200, 905, 200, TEAL, None, 2.2))
+    b.append(T(856, 190, "hold", 12, MUTED, 500, "middle"))
+    b.append(R(40, 340, 1200, 180, SURF2, BORDER, 14))
+    b.append(T(64, 374, "At every sign-in", 16, TEXT, 700))
+    rows = [("Joiner", "added to a known Entra group → member at next sign-in → the group's roles apply", GREEN),
+            ("Mover", "group claim changes → old memberships end, new ones begin, both kept in history (Time Machine)", SKY),
+            ("Leaver", "account disabled in Entra → cannot sign in; SCIM (Release 2) ends memberships at once, not at next sign-in", ROSE),
+            ("Hand-made", "memberships made in Sūci or by SCIM are never touched by the claim", MUTED)]
+    for k, (t, d, c) in enumerate(rows):
+        yy = 406 + k * 28
+        b.append(pill(64, yy - 15, t, c, 11, w=96)[0])
+        b.append(T(176, yy, d, 13, MUTED))
+    svg("18-entra-mapping", w, h, "\n".join(b), "From an Entra identity to a Library Card")
+
+
+# ---------------------------------------------------------------- 19 what the server checks
+def entra_checks():
+    w, h = 1280, 600
+    b = [header(w, "Every check, and the attack it stops", "ID tokens are verified by Sūci Server with the JDK alone")]
+    checks = [("Signature", "RS256/384/512 with a key Entra publishes", "a forged or altered token", AMBER),
+              ("alg", "never none, never HS256", "algorithm-confusion attacks", AMBER),
+              ("Issuer", "exactly the configured tenant", "a token from another tenant", AMBER),
+              ("Audience", "this application's client id (azp if several)", "a token minted for another app", AMBER),
+              ("Expiry", "exp and iat, 60 s skew", "an old or pre-dated token", AMBER),
+              ("Nonce", "the one made for this sign-in", "token injection and replay", AMBER),
+              ("PKCE", "S256 verifier only the server holds", "a stolen authorization code", TEAL),
+              ("State", "single use, 10 minutes, in the catalogue", "replaying a callback", TEAL),
+              ("Browser", "signed cookie must match the state", "login CSRF (signing you in as someone else)", BLUE),
+              ("MFA", "amr includes mfa (production insists)", "a password-only sign-in", ROSE),
+              ("Who", "oid must be a known, active person", "a stranger in the tenant", ROSE),
+              ("Return", "a path on the console only", "an open redirect to a phishing site", BLUE)]
+    for k, (n, how, stops, c) in enumerate(checks):
+        col, row = k % 2, k // 2
+        x, y = 40 + col * 610, 96 + row * 80
+        b.append(R(x, y, 590, 66, SURF, BORDER, 12, shadow=True))
+        b.append(f'<rect x="{x}" y="{y}" width="5" height="66" rx="2.5" fill="{c}"/>')
+        b.append(T(x + 20, y + 27, n, 15, TEXT, 700))
+        b.append(T(x + 20, y + 49, how, 12.5, MUTED))
+        b.append(T(x + 575, y + 27, "stops", 11, FAINT, 400, "end"))
+        b.append(T(x + 575, y + 49, stops, 12.5, c, 600, "end"))
+    svg("19-entra-checks", w, h, "\n".join(b), "Every check, and the attack it stops")
+
+
 if __name__ == "__main__":
     for f in (hero, library_model, positioning, heatmap, architecture, ingestion, query, graph_tiers, time_machine,
-              receipt, security, regulatory, federation, roadmap, reading_room, waterfall):
+              receipt, security, regulatory, federation, roadmap, reading_room, waterfall, entra_sequence, entra_mapping, entra_checks):
         f()
     print("wrote", len(list(OUT.glob("*.svg"))), "figures to", OUT)

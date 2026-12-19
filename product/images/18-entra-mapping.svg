@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="560" viewBox="0 0 1280 560" role="img" aria-label="From an Entra identity to a Library Card">
+<title>From an Entra identity to a Library Card</title>
+<defs>
+  <linearGradient id="am" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6c76a"/><stop offset="1" stop-color="#e8a33a"/></linearGradient>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9fb0d0"/></marker>
+  <marker id="ahA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e8a33a"/></marker>
+  <marker id="ahT" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3cc6b4"/></marker>
+  <marker id="ahR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f07a8a"/></marker>
+  <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity=".35"/></filter>
+  <linearGradient id="bgG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#101a30"/><stop offset="1" stop-color="#0b1222"/></linearGradient>
+  <linearGradient id="amG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e8a33a"/><stop offset="1" stop-color="#f6c76a"/></linearGradient>
+  <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#ffffff" stroke-opacity=".025"/></pattern>
+</defs>
+<rect width="1280" height="560" rx="14" fill="url(#bgG)"/>
+<rect width="1280" height="560" rx="14" fill="url(#grid)"/>
+<g font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+<text x="32" y="46" font-size="24" fill="#e8edf7" font-weight="700" text-anchor="start">From an Entra identity to a Library Card</text>
+<rect x="32" y="58" width="56" height="4" rx="2" fill="url(#amG)"/>
+<text x="100" y="63" font-size="13" fill="#9fb0d0" font-weight="400" text-anchor="start">Entra says who; Sūci decides what</text>
+<rect x="42" y="104" width="330" height="200" rx="12" fill="#000" fill-opacity=".28"/><rect x="40" y="100" width="330" height="200" rx="12" fill="#16213a" stroke="#2b3b63" stroke-width="1.2"/>
+<rect x="40" y="100" width="5" height="200" rx="2.5" fill="#a78bfa"/>
+<text x="58" y="127" font-size="15" fill="#e8edf7" font-weight="650" text-anchor="start">Entra ID token</text>
+<circle cx="62" cy="145.5" r="2.6" fill="#a78bfa"/>
+<text x="72" y="150" font-size="13" fill="#9fb0d0" font-weight="400" text-anchor="start">oid  7f3c…  (the person, forever)</text>
+<circle cx="62" cy="165.5" r="2.6" fill="#a78bfa"/>
+<text x="72" y="170" font-size="13" fill="#9fb0d0" font-weight="400" text-anchor="start">preferred_username  priya@bank</text>
+<circle cx="62" cy="185.5" r="2.6" fill="#a78bfa"/>
+<text x="72" y="190" font-size="13" fill="#9fb0d0" font-weight="400" text-anchor="start">groups  [g-risk, g-credit, …]</text>
+<circle cx="62" cy="205.5" r="2.6" fill="#a78bfa"/>
+<text x="72" y="210" font-size="13" fill="#9fb0d0" font-weight="400" text-anchor="start">amr  [pwd, mfa]</text>
+<circle cx="62" cy="225.5" r="2.6" fill="#a78bfa"/>
+<text x="72" y="230" font-size="13" fill="#9fb0d0" font-weight="400" text-anchor="start">signed by the tenant's key</text>
+<rect x="477" y="104" width="330" height="200" rx="12" fill="#000" fill-opacity=".28"/><rect x="475" y="100" width="330" height="200" rx="12" fill="#16213a" stroke="#2b3b63" stroke-width="1.2"/>
+<rect x="475" y="100" width="5" height="200" rx="2.5" fill="#3cc6b4"/>
+<text x="493" y="127" font-size="15" fill="#e8edf7" font-weight="650" text-anchor="start">Sūci principals</text>
+<circle cx="497" cy="145.5" r="2.6" fill="#3cc6b4"/>
+<text x="507" y="150" font-size="13" fill="#9fb0d0" font-weight="400" text-anchor="start">priya  external_id = 7f3c…</text>
+<circle cx="497" cy="165.5" r="2.6" fill="#3cc6b4"/>
+<text x="507" y="170" font-size="13" fill="#9fb0d0" font-weight="400" text-anchor="start">risk-analysts  GROUP  ext = g-risk</text>
+<circle cx="497" cy="185.5" r="2.6" fill="#3cc6b4"/>
+<text x="507" y="190" font-size="13" fill="#9fb0d0" font-weight="400" text-anchor="start">credit-team  GROUP  ext = g-credit</text>
+<circle cx="497" cy="205.5" r="2.6" fill="#3cc6b4"/>
+<text x="507" y="210" font-size="13" fill="#9fb0d0" font-weight="400" text-anchor="start">unknown group ids: ignored</text>
+<circle cx="497" cy="225.5" r="2.6" fill="#3cc6b4"/>
+<text x="507" y="230" font-size="13" fill="#9fb0d0" font-weight="400" text-anchor="start">unknown person: refused</text>
+<rect x="912" y="104" width="330" height="200" rx="12" fill="#000" fill-opacity=".28"/><rect x="910" y="100" width="330" height="200" rx="12" fill="#16213a" stroke="#2b3b63" stroke-width="1.2"/>
+<rect x="910" y="100" width="5" height="200" rx="2.5" fill="#e8a33a"/>
+<text x="928" y="127" font-size="15" fill="#e8edf7" font-weight="650" text-anchor="start">Roles at nodes</text>
+<circle cx="932" cy="145.5" r="2.6" fill="#e8a33a"/>
+<text x="942" y="150" font-size="13" fill="#9fb0d0" font-weight="400" text-anchor="start">risk-analysts: reader @ ou=Risk</text>
+<circle cx="932" cy="165.5" r="2.6" fill="#e8a33a"/>
+<text x="942" y="170" font-size="13" fill="#9fb0d0" font-weight="400" text-anchor="start">credit-team: writer @ ou=Credit</text>
+<circle cx="932" cy="185.5" r="2.6" fill="#e8a33a"/>
+<text x="942" y="190" font-size="13" fill="#9fb0d0" font-weight="400" text-anchor="start">priya: curator @ Credit Policy</text>
+<circle cx="932" cy="205.5" r="2.6" fill="#e8a33a"/>
+<text x="942" y="210" font-size="13" fill="#9fb0d0" font-weight="400" text-anchor="start">granted in Sūci, four eyes</text>
+<circle cx="932" cy="225.5" r="2.6" fill="#e8a33a"/>
+<text x="942" y="230" font-size="13" fill="#9fb0d0" font-weight="400" text-anchor="start">dated, bitemporal</text>
+<line x1="372" y1="200" x2="470" y2="200" stroke="#a78bfa" stroke-width="2.2" marker-end="url(#ah)"/>
+<text x="421" y="190" font-size="12" fill="#9fb0d0" font-weight="500" text-anchor="middle">match</text>
+<line x1="807" y1="200" x2="905" y2="200" stroke="#3cc6b4" stroke-width="2.2" marker-end="url(#ah)"/>
+<text x="856" y="190" font-size="12" fill="#9fb0d0" font-weight="500" text-anchor="middle">hold</text>
+<rect x="40" y="340" width="1200" height="180" rx="14" fill="#1c2a49" stroke="#2b3b63" stroke-width="1.2"/>
+<text x="64" y="374" font-size="16" fill="#e8edf7" font-weight="700" text-anchor="start">At every sign-in</text>
+<rect x="64" y="391" width="96" height="23" rx="11.5" fill="#6fcf7f" fill-opacity=".16" stroke="#6fcf7f" stroke-opacity=".7"/><text x="112.0" y="405" font-size="11" fill="#6fcf7f" font-weight="600" text-anchor="middle">Joiner</text>
+<text x="176" y="406" font-size="13" fill="#9fb0d0" font-weight="400" text-anchor="start">added to a known Entra group → member at next sign-in → the group's roles apply</text>
+<rect x="64" y="419" width="96" height="23" rx="11.5" fill="#56c2e6" fill-opacity=".16" stroke="#56c2e6" stroke-opacity=".7"/><text x="112.0" y="433" font-size="11" fill="#56c2e6" font-weight="600" text-anchor="middle">Mover</text>
+<text x="176" y="434" font-size="13" fill="#9fb0d0" font-weight="400" text-anchor="start">group claim changes → old memberships end, new ones begin, both kept in history (Time Machine)</text>
+<rect x="64" y="447" width="96" height="23" rx="11.5" fill="#f07a8a" fill-opacity=".16" stroke="#f07a8a" stroke-opacity=".7"/><text x="112.0" y="461" font-size="11" fill="#f07a8a" font-weight="600" text-anchor="middle">Leaver</text>
+<text x="176" y="462" font-size="13" fill="#9fb0d0" font-weight="400" text-anchor="start">account disabled in Entra → cannot sign in; SCIM (Release 2) ends memberships at once, not at next sign-in</text>
+<rect x="64" y="475" width="96" height="23" rx="11.5" fill="#9fb0d0" fill-opacity=".16" stroke="#9fb0d0" stroke-opacity=".7"/><text x="112.0" y="489" font-size="11" fill="#9fb0d0" font-weight="600" text-anchor="middle">Hand-made</text>
+<text x="176" y="490" font-size="13" fill="#9fb0d0" font-weight="400" text-anchor="start">memberships made in Sūci or by SCIM are never touched by the claim</text>
+</g>
+</svg>
