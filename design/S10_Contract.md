@@ -32,6 +32,12 @@ The lead reconciled this from two independent analyses (Fable and Opus). It buil
   - Poms: RoaringBitmap (keep the lake's version), networknt json-schema-validator.
 - **Bulk loader:** it bumps `graph-bulk`. It writes no outbox rows, and the Lens rebuilds when this epoch changes.
 
+- **Carried from the S9 lane B gate: scope-first graph scans.**
+  - **The residual.** A term used only in hidden graphs still costs index work before the scope filter discards it: 50,000 hidden uses measured K-S p = 6.8e-147 (`PgGraphTimingTest`, LIMITS).
+  - **The fix.** The compiler drives every statement read from the reader's graphs: `scope ⋈ rdf_quads` on `g`. Indexes lead on `g`, e.g. `(g, p, s, o)` and `(g, p, o, s)` beside the existing ones; their size cost is measured and recorded.
+  - **Done when:** the opt-in timing test passes at p > 0.01 and conformance is unchanged.
+  - **Owner:** the foundation builder, who adds the indexes to the schema; the compiler change sits in the s10-epochs lane's area only if the foundation cannot finish it.
+
 ## 1. Facts as data, and document tables
 - **PostgreSQL `facts`** is the serving copy. It is a projection: re-running Tier 1 or Tier 2 rebuilds it.
   - `recorded_at TIMESTAMPTZ NOT NULL DEFAULT now()`, also on Tier 3 `extractions`. Tier 3 runs after publish, so its rows are filtered `recorded_at <= knownAt`; otherwise an as-of read before the Tier 3 run would show them. A Tier 3 re-run appends a new generation and never replaces rows.
