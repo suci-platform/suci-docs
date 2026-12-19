@@ -146,3 +146,13 @@ Reconciled by the lead from two independent analyses (Fable and Opus). Builders 
 - Tier 2 backfill of existing Editions; ontology-annotation labels.
 - The graph canvas (S10).
 - `retention.change` and `acl.change` kinds; there is no ACL write API yet.
+
+## Addendum: response shapes, agreed with the console (lane G)
+- **Changes list:** `GET /api/v1/admin/changes?state=&kind=&mine=` answers `{changes:[C]}`. `mine=true` returns the caller's own changes in any state.
+- **Change object:** C = `{changeId, kind, state, summary, proposer, subject, scope, proposedAt, expiresAt, decidedBy?, decidedAt?, decisionNote?}`.
+  - The detail adds `diff:{before, after}` and `you:{approve, reject, withdraw}`.
+  - Approve takes the body `{note?}`, reject takes `{reason}`, and withdraw takes an empty body.
+- **Knowledge graphs:** `GET /api/v1/graph/kgs` answers `{kgs:[{slug, iri, displayName, node (Call Number), routes:[ontologyIri]}]}`.
+- **Node:** `GET /api/v1/graph/node`. `node.labels` and `node.types` are lists of strings. `edges[].other` is a W3C term `{type: uri|literal|bnode, value, datatype?, xml:lang?}`. `edges[].dir` is exactly `out` or `in`; `dir=both` returns both kinds.
+- **Errors** use the error envelope `{code, detail, queryId?}`. The fixed failure sentence is in `detail`, and `queryId` is a sibling field.
+- **Bounds:** `graphs` outside `editions|domain|all`, and `limit` or `timeoutMs` outside their bounds, answer 400 with one sentence.
