@@ -2,7 +2,7 @@
 
 # Sūci: entity extraction with GLiNER (Tier 2)
 
-**Design note** · Sprint 9 (F-EXT-02) · contract: [S9_Contract.md §4](../design/S9_Contract.md) · status: **building; the model choice awaits the owner's confirmation**
+**Design note** · Sprint 9 (F-EXT-02) · contract: [S9_Contract.md §4](../design/S9_Contract.md) · status: **building; model `urchade/gliner_medium-v2.1` (Apache-2.0) approved by the owner on 2026-12-19**
 
 ## 1. Summary
 
@@ -69,7 +69,7 @@ The honest claim is: **identical results under the same fingerprint and worker i
 
 ## 6. Licence and supply chain
 
-- **Licence.** Some GLiNER versions were trained on data under a *non-commercial* licence, and those cannot ship in a proprietary product. Our understanding is that the **v2.1 models (small, medium, large)** are published under **Apache-2.0**, which allows commercial use. The builder verifies this on the model's own page and records the licence in `models.lock`. **The owner confirms the chosen model before Tier 2 runs on real documents.**
+- **Licence.** Some GLiNER versions were trained on data under a *non-commercial* licence, and those cannot ship in a proprietary product. Our understanding is that the **v2.1 models (small, medium, large)** are published under **Apache-2.0**, which allows commercial use. The builder verifies this on the model's own page and records the licence in `models.lock`. **Chosen and approved by the owner (2026-12-19): `urchade/gliner_medium-v2.1`, revision `40ec4193…`, Apache-2.0.**
 - **Format.** The model ships as **ONNX only.** No pickled Python objects are loaded at run time, and the PyTorch-based GLiNER package is used once, offline, for the export.
 - **No downloads.** The model is part of the installation (`HF_HUB_OFFLINE`), and the worker needs no internet access.
 - **Pinned dependencies.** `onnxruntime`, `tokenizers`, `numpy` and `grpcio`, locked with hashes in `uv.lock`.
