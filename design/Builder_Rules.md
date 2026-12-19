@@ -6,10 +6,10 @@
 - **Files you share with other lanes.** Do not edit `db/suci-schema.sql`, `CHANGELOG.md`, `java/pom.xml` or `ServerConfiguration.java`. If you need a change there (a column, a dependency, a bean), write it in your report and the lead makes it. Wire your own beans with `@Component` or `@Configuration` classes in your own package.
   - Put your tests in **new** test classes. Do not add to `SuciServerTest`: copy its setup pattern into your own `*ServerTest`.
 - **Building.** From `<lane>/java`, always run:
-  `JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 TMPDIR=$PWD/build-tmp SUCI_TEST_DB_URL=jdbc:postgresql://localhost:55432/postgres SUCI_TEST_DB_USER=postgres SUCI_TEST_DB_PASSWORD=t SUCI_TEST_S3_ENDPOINT=http://127.0.0.1:19900 SUCI_TEST_S3_ACCESS_KEY=suci-s5-test SUCI_TEST_S3_SECRET_KEY=$(cat ~/suci-bench-scratch/demo/minio-secret) HEAVY_TIMEOUT=45m ~/.cache/drishti-lanes/heavy.sh nice -n 10 ./mvnw -o -Dmaven.repo.local=$HOME/suci-bench-scratch/lake-m2 ...`
+  `JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 TMPDIR=$PWD/build-tmp SUCI_TEST_DB_URL=jdbc:postgresql://localhost:55432/postgres SUCI_TEST_DB_USER=postgres SUCI_TEST_DB_PASSWORD=t SUCI_TEST_RELAY_DB_URL=jdbc:postgresql://127.0.0.1:55433/postgres SUCI_TEST_S3_ENDPOINT=http://127.0.0.1:19900 SUCI_TEST_S3_ACCESS_KEY=suci-s5-test SUCI_TEST_S3_SECRET_KEY=$(cat ~/suci-bench-scratch/demo/minio-secret) HEAVY_TIMEOUT=45m ~/.cache/drishti-lanes/heavy.sh nice -n 10 ./mvnw -o -Dmaven.repo.local=$HOME/suci-bench-scratch/lake-m2 ...`
   - Use `verify` with `-pl <module> -am` and `-Dtest=...` while you iterate.
   - **Never `install`.** The local repository is shared by every lane.
-  - End with one full `verify` (190 tests before you started). Everything must pass.
+  - End with one full `verify` (the count your brief gives). Everything must pass.
   - `heavy.sh` queues you behind other builds; that is expected.
 - **Temporary files and the machine.**
   - Never write to `/tmp` or `~/.m2`.
@@ -23,3 +23,4 @@
   - Errors are one plain sentence.
   - Comments say why, not what.
 - **Your report** covers: the files you changed, the final test count, anything you need from the lead (shared-file changes), the text for a CHANGELOG entry, and any deviation from the contract.
+- **Relay tests have their own PostgreSQL** (`suci-relay-test`, 127.0.0.1:55433, in memory). The graph outbox relay waits for the server-wide snapshot horizon, so on the shared server another lane's long transaction would stall it.
