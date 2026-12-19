@@ -126,7 +126,7 @@ The cluster is built from the start, not added at the end. Every sprint's work m
 | S2 | `cluster_members` (heartbeats), `cluster_leases` with fencing tokens · **done**; SWIM gossip, rendezvous auto-balancing, cluster map, UI failover client (ADR-022) · **done**; health endpoints and cluster map API · **done**; the 3-container cluster kit (`suci-platform/cluster-kit`), failover proven, epoch on every answer · **done** |
 | S3 | Lake commits under concurrency: Delta commit coordinator on PostgreSQL, Iceberg JDBC/REST catalog; conflict retry · **done**: one writer per Library in the cluster (PostgreSQL advisory lock), tested with 30 concurrent Editions on 3 nodes; Iceberg catalogs later |
 | S4 | Dock saga steps on the SKIP LOCKED work queue; SSE progress as stored events (`Last-Event-ID`) · **done**: claim take-over and fencing tested; 30 acquisitions spread over 3 nodes |
-| S5 | Idempotency keys on REST and MCP mutations; catalog position (LSN) for read-your-writes | · **done**: one key per write, any node; eight racing retries make one Edition; reads wait for a WAL position
+| S5 | Idempotency keys on REST and MCP mutations; catalog position (LSN) for read-your-writes · **done**: one key per write, any node; eight racing retries make one Edition; reads wait for a WAL position |
 | S6 | UI: stateless BFF (signed cookie session), several nodes with failover and retry |
 | S8 | PostgreSQL graph provider (graph in the catalog transaction); the graph outbox and its fenced, in-order writer for other providers |
 | S10 | ACL and scope caches keyed by epoch with `LISTEN/NOTIFY`; leakage suite run during epoch changes |
@@ -143,7 +143,7 @@ The cluster is built from the start, not added at the end. Every sprint's work m
 |---|---|
 | S2 | Principals, groups, roles, permissions, scoped bitemporal role assignments; effective access = (ALLOW + role grants) − DENY, as of any date · **done** |
 | S3 | Separation-of-duties rules; administrators without content access; audit log of every admin action · **done early (S2)**: node roles (reader < writer < curator, admin) at any node, platform roles, no self-grant (four eyes), admin management view, system-admin reads flagged |
-| S5 | Management REST API for people, roles and assignments; `suci-admin` CLI | · **done**: people, groups and agents API; agent Library Cards and personal keys (hashed, expiring, revocable); `suci-admin` over the REST API
+| S5 | Management REST API for people, roles and assignments; `suci-admin` CLI · **done**: people, groups and agents API; agent Library Cards and personal keys (hashed, expiring, revocable); `suci-admin` over the REST API |
 | S6 | Admin UI v1: people, roles and assignments, Directory · **roles, Directory and audit log done early (S2)**; people and groups (next) |
 | S8 | SCIM 2.0 provisioning; group-to-role mapping; leaver revocation |
 | S9 | Maker-checker for administrative changes; approvals screen |
