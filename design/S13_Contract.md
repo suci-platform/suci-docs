@@ -28,7 +28,8 @@ These are never cut:
 - SHELF tier hardening;
 - leakage v7, the K-S tests and the differential test.
 
-## Owner decisions (defaults the lead applies unless the owner says otherwise)
+## Owner decisions
+The owner **approved decisions 1, 4 and 5** after this contract was written: structured rules, a 30-day Study Table with a 90-day maximum, and agents limited to their own Study Tables. The other decisions keep the lead's defaults.
 1. **Rule language: a closed JSON rule tree,** not SPARQL. The product document says "dynamic (SPARQL rule)". A SPARQL `ASK` leaf, limited to the Edition's own graph, is deferred.
 2. **Pins to superseded Editions.** A pinned Edition shows only to readers who may already read it: it is their current Edition, or they may read history. Nothing widens.
 3. **Sharing.**
