@@ -229,3 +229,16 @@ Evidence:
 - The canary test for shredding.
 - The precision floor for Tier 1.
 - The ingest regression check.
+
+## Carried from the S9 gate (Fable)
+These go to the foundation builder unless a lane is named.
+- **Mention slices in the leakage world (gate 8).**
+  - Add Tier 2 mention slices of held, superseded and shredded Editions to the leakage world, probed over REST, MCP and paths.
+  - Add a `mentions` graph selector, and exclude mentions from the default selection so they stop mixing with Tier A.
+  - Mentions are written before `validate`. Either move the write after it, or prove that a held or rejected Edition's mentions are never read.
+  - Lane: s10-facts.
+- **Shred during a bulk load (gate 9).** Today a shred waits behind the bulk loader's shared term lock while holding the key row, so Dock graph writes queue behind it. The fix: a `lock_timeout` on the shred's exclusive term lock, with a retry, and a line in LIMITS.
+- **First approver (gate 11).**
+  - Record the seeded user names and check those names for the published passwords. Today only the two built-in names are checked.
+  - Document the bootstrap order, including the case of a database first started under production, where nobody is seeded.
+- **Internal ids, decided (gate 14).** Slice graph IRIs carry card UUIDs (`urn:kg:<slug>/<cardId>`) in REST, MCP and the node page. This is decided and acceptable: it appears only for Editions in the reader's scope. Recorded here.
