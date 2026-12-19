@@ -6,10 +6,10 @@ The lead reconciled this from two independent analyses (Fable and Opus), each of
 
 **Cut line.** If S10 carries over, the graph lane shrinks to one hop and the bench runs at 3M before 10M. Search, Access Explorer and leakage v5 are not cut.
 
-## Owner decisions needed before the foundation starts
-1. **Embedding model:** `intfloat/multilingual-e5-small` (MIT, 384 dimensions, ONNX published upstream). It needs the same owner approval GLiNER had.
-2. **BM25 engine:** `pg_textsearch` (Tiger Data). Its PostgreSQL Licence is reported by several sources, but **its LICENSE file must be read before it is used**. It needs `shared_preload_libraries`, so Sūci ships its own PostgreSQL image (`suci-platform/postgres:17` = `pgvector/pgvector:pg17` + pg_textsearch). Where a bank's managed PostgreSQL lacks it, the built-in fallback runs (§3).
-3. **PDF and Office text.** Tier 1 reads text formats only, so S11 can chunk Markdown, text and HTML, but not the PDFs banks mostly hold. Either add a deterministic PDF text step (PDFBox, Apache-2.0, to verify) to S11 or S12, or state that it is deferred.
+## Owner decisions (approved by the owner, after this contract was first written)
+1. **Embedding model:** `intfloat/multilingual-e5-small` (MIT, 384 dimensions, ONNX published upstream) is **approved**. Its approval is written into its model card in suci-ml, as GLiNER's was.
+2. **BM25 engine:** `pg_textsearch` (Tiger Data) is **approved**. Its LICENSE file was read: it is the PostgreSQL License. It supports PostgreSQL 17–19, the README lists v1.6.1 as the newest version, and its setup puts it in `shared_preload_libraries`. So Sūci ships its own PostgreSQL image, `suci-platform/postgres:17` (`pgvector/pgvector:pg17` + pg_textsearch, version pinned). Where a bank's managed PostgreSQL lacks the extension, the built-in fallback runs (§3).
+3. **PDF text is in S11** (§1a). Office formats stay deferred.
 
 Rejected on licence: ParadeDB pg_search (AGPL-3.0) and VectorChord-bm25 (listed as AGPL-3.0). The product document's "e.g. ParadeDB pg_search" (`Suci_Product_Document.md:647`) is corrected.
 
@@ -55,8 +55,24 @@ Rejected on licence: ParadeDB pg_search (AGPL-3.0) and VectorChord-bm25 (listed 
   - `eraseDerived` selects by `card_id`.
 - **Receipts** cite `(edition_dn, ordinal, chunk_sha256)`, which is stable on re-run.
 
+## 1a. PDF text (lane s11-pdf)
+- **Library:** Apache PDFBox 3.0.8 (Apache-2.0, recorded in NOTICE), pinned in the parent pom.
+- **What it does:** Tier 1 gains a deterministic PDF text reader. It reads the text layer page by page, in reading order (`setSortByPosition`), with fixed settings. Output: one decoded string, plus page boundaries kept as `page=n` alongside the `char=s,e` spans.
+  - The text and spans are inside the bit-identical claim: the same PDF and PDFBox version give the same text.
+  - The PDFBox version is part of the extractor version.
+- **What it refuses:**
+  - **Scanned PDFs** with no text layer are reported as skipped (`no text layer`). OCR is deferred.
+  - **Encrypted PDFs** are reported as skipped (`encrypted`) and never decrypted.
+  - **Attachments and JavaScript** are never run or extracted.
+- **Limits:** page count and decoded size are capped (settings, with defaults in LIMITS). A PDF over a cap is skipped with that reason; it does not fail the saga.
+- **Runs in:** the `extract` step, before chunking, so PDFs flow through Tier 1, Tier 2, facts and `index` like Markdown.
+- **Tests:**
+  - a small corpus of permissively licensed or generated PDFs in suci-testdata: multi-column, tables, non-Latin text, a scanned page, an encrypted file;
+  - golden text hashes;
+  - twice-run identity.
+
 ## 2. Embeddings (`work_queue` kind `embed`, after publish)
-- **Model:** `multilingual-e5-small`, pending the owner's approval, pinned by hash in `models.lock`.
+- **Model:** `multilingual-e5-small` (owner-approved), pinned by hash in `models.lock`.
   - Prefixes "query:" and "passage:", 512 tokens.
   - Fallback: `snowflake-arctic-embed-m-v2.0` (Apache-2.0, 768 dimensions, about 2.5× the CPU cost).
   - Not considered: bge-m3 (too slow on CPU), Jina v3 and EmbeddingGemma (licences).
@@ -194,6 +210,7 @@ Rejected on licence: ParadeDB pg_search (AGPL-3.0) and VectorChord-bm25 (listed 
 |---|---|---|
 | s11-foundation (first) | Opus | §0: schema, SPIs, proto append, image, step dispatch |
 | s11-chunk | Opus | §1: `Chunker`, `IndexStep`, `PgChunks`, chunk_index maintenance and sweeper |
+| s11-pdf | Opus | §1a: PDF text in Tier 1, test corpus |
 | s11-embed | Opus (Haiku for the model pack and lock) | §2: suci-ml embed engine, `EmbedClient`, `embed` job, re-embed |
 | s11-search | Opus; **Fable owns the scope rule and gates** | §3–§6: lexical, vector routes, confirm step, fusion, REST, MCP v2; retires `PgCatalogSearch` |
 | s11-expand | Sonnet | §5 graph lane over `GraphQueries` |
@@ -222,5 +239,5 @@ Rejected on licence: ParadeDB pg_search (AGPL-3.0) and VectorChord-bm25 (listed 
 - ONNX in Java.
 - A JDBC or REST Iceberg catalog.
 - An access diff timeline.
-- PDF and Office text (unless the owner moves it in, decision 3).
+- Office text (DOCX, XLSX, PPTX) and OCR of scanned PDFs.
 - ColPali (R5).
