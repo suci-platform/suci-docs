@@ -128,3 +128,10 @@ Audit outcomes are exactly `ALLOWED`, `DENIED` or `FAILED`. Each answer includes
 
 ## Deferred
 Property paths and EXISTS/MINUS/GROUP; RDF-star spans; mass revalidation when a binding changes; SCIM Bulk and ETag preconditions; the lake table `suci_edition_graphs`; a relay to a real external provider.
+
+## Addendum: Hold Shelf response shapes (agreed between the console and the server)
+- **List:** `GET /holdshelf?under=` answers `{holds:[{holdId, volume, volumeName, edition, reason, violations, heldAt, bindings:[{ontologyIri, versionIri, version}]}], you:{revalidate, release}}`.
+- **One hold:** `GET /holdshelf/{id}` answers the same fields plus `report` (Turtle, or null once the Edition is shredded), `reportSha256`, `resolution`, `resolvedAt`, `resolvedBy`, `note` and `you`.
+  - A resolved hold still answers 200, with both `you` flags false, because it is evidence.
+- **Revalidate:** a pass answers `200 {resolution:"REVALIDATED"}`. A hold that still fails answers `200 {resolution:null, violations, reportSha256}`.
+- **Release and withdraw:** both answer `200 {resolution:"RELEASED"|"WITHDRAWN"}`.
