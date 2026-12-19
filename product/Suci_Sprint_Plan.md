@@ -50,7 +50,7 @@
 | Sprint | Scope | Features |
 |---|---|---|
 | S1 | DN parser, ltree schema, `library_nodes`; `suci.yaml`; SBOM and licence scan in the Maven build · **done** | F-DIR-01, F-OPS-01 |
-| S2 | Bitemporal `library_acl_history`; Library Card scope (ALLOW − DENY) with `as_of` · **done**; server-side sign-in and sessions, Spring Boot 3.5 server (as Drishti's), thin console shaped like drishti-console, edition keys in PostgreSQL, visibility windows · **done**; Entra ID / OIDC login (next) | F-DIR-02/03, F-SEC-01 |
+| S2 | Bitemporal `library_acl_history`; Library Card scope (ALLOW − DENY) with `as_of` · **done**; server-side sign-in and sessions, Spring Boot 3.5 server (as Drishti's), thin console shaped like drishti-console, edition keys in PostgreSQL, visibility windows · **done**; Entra ID / OIDC sign-in (PKCE, server-checked ID tokens, MFA, group claims) · **done** | F-DIR-02/03, F-SEC-01 |
 | S3 | Editions in `suci-lake` (Delta); SHA-256 + ML-DSA/Ed25519 signing; per-Edition envelope keys (KMS stub) | F-LAKE-01/02, F-PRIV-01 (keys) |
 | S4 | Receiving Dock saga + outbox; Tier 1 extraction (frontmatter, tables, regex, Aho-Corasick); SSE progress | F-DOCK-01, F-EXT-01 |
 | S5 | Object Lock / audit-trail mode; Java MCP skeleton (`search_catalog`, `get_edition`); REST v1 (stacks: browse, create, move; acquisitions: upload to a node; editions) | F-LAKE-03, F-MCP-01, F-API-01 |
