@@ -330,7 +330,7 @@ Separate Libraries per jurisdiction or legal entity, each with its own lake, key
 | F-EXT-02 | Tier 2 classical NLP (GLiNER, spaCy EntityRuler) through ONNX or Python workers | R2 |
 | F-EXT-03 | Tier 3 schema-constrained LLM, optional and budgeted | R2 |
 | F-ONT-01 | LinkML → OWL / SHACL / Pydantic; bound at O=, OU=, DOC= or VER= level | R2 |
-| F-ONT-04 | **Several ontologies on one document at once:** bindings add up down the tree (a Volume can carry the bank ontology, the ERM ontology and FIBO together). An Edition is validated against the shapes of **every** ontology that applies, and its facts are typed in all of them. A conflict between ontologies (e.g. two incompatible cardinalities) is reported when the binding is made, not discovered at ingestion | R2 |
+| F-ONT-04 | **Several ontologies on one document at once:** bindings add up down the tree (a Volume can carry the bank ontology, the ERM ontology and FIBO together). An Edition is validated against the shapes of **every** ontology that applies, and its facts are typed in all of them. A conflict between ontologies (e.g. two incompatible cardinalities) is reported when the binding is made, not discovered at ingestion | R3 (moved from R2 at the Sprint 11 gate) |
 | F-ONT-02 | SHACL gate; failures go to the Hold Shelf | R2 |
 | F-KG-01 | Three tiers of named graphs, multi-graph routing (§8.6) | R2 |
 | F-SRCH-01 | Hybrid retrieval: BM25 + vector + graph expansion, RRF fusion, supersession filter | R2 |
@@ -357,8 +357,8 @@ Separate Libraries per jurisdiction or legal entity, each with its own lake, key
 | F-WF-02 | **Attestation campaigns** ("all traders confirm Policy X @4 by 31 Jan") with coverage by team | R3 |
 | F-WF-03 | Owner re-certification of policies with escalation | R3 |
 | F-COL-01 | Comments anchored to spans and triples, carried across Editions | R3 |
-| F-ING-01 | Connectors: SharePoint/OneDrive, Exchange/Outlook, file shares, Confluence, S3 | R2→R4 |
-| F-ING-02 | OCR, PDF/A renditions, email with attachments | R2 |
+| F-ING-01 | Connectors: SharePoint/OneDrive, Exchange/Outlook, file shares, Confluence, S3 | R3 (file shares, S3) → R4 (SharePoint/OneDrive, Exchange/Outlook, Confluence); moved from R2 at the Sprint 11 gate |
+| F-ING-02 | OCR, PDF/A renditions, email with attachments (PDF text layer done in R2, Sprint 11) | R3 (moved from R2 at the Sprint 11 gate) |
 | F-KNW-07 | Visual page retrieval (ColPali-style) for table- and chart-heavy pages | R4 |
 | F-RED-01 | Redaction as a derived Edition; original kept under restricted ACL | R3 |
 | F-TRU-06 | C2PA Content Credentials on exports and AI-generated content; RFC 3161 and eIDAS qualified time-stamps | R4 |
