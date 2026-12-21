@@ -13,9 +13,9 @@ S12 closes Release 2. At the gate (§6) the repositories are tagged `r2`.
 **Cut line.** If S10 or S11 carry over, they finish first. S12 is then cut in this order:
 1. the live run of the external store on its real service, if that needs infrastructure the owner has not provided;
 2. webhooks (the pull feed stays);
-3. the Anthropic adapter;
-4. console screens beyond read-only;
-5. the PDF carry-over.
+3. console screens beyond read-only.
+
+(The PDF carry-over is done: PDF text shipped in S11. The hosted-model adapter is out of S12 by the owner's decision: see §5.)
 
 These are never cut: the pull feed, model cards, the Library Exam, the conformance kit and leakage suite against the external store, and the R2 gate.
 
@@ -184,8 +184,7 @@ Whichever store is chosen:
 **AGE:** benchmarked against the chosen store only if the S10 10M bench misses its deep-path target. Below the cut line.
 
 ## 5. Carried items
-- **Anthropic adapter for `LlmGateway`:** the official Java SDK (licence to be checked before use), a pinned model id, refusals mapped to `POLICY`. Production still refuses `external` unless the owner says otherwise.
-- The S11 PDF step, if it slipped.
+- **Hosted-model adapter for `LlmGateway`: postponed by the owner to a later sprint (not in R2).** Tier 3 runs on the local model only (Phi-4 14B, fallback Granite 3.3 8B). Production keeps refusing `external`. The gateway's provider interface stays as it is, so the adapter can be added later without changing callers.
 - NOTICE entries for gRPC (Apache-2.0) and protobuf (BSD-3), if still missing.
 
 ## 6. R2 gate (Fable, last). Tag `r2` on one commit, from a fresh database built from the full schema file.
@@ -207,7 +206,6 @@ One script runs these checks and writes the gate report as a signed Library Exam
 | s12-cards | Sonnet; Haiku writes card and lock entries | `app/models/*`, change handlers, the model gate |
 | s12-exam | Opus harness; Haiku items; Sonnet report | `suci-eval/exam/*`, CLI, job |
 | s12-store | Opus; Fable gate | `PlanToSparql` or `PlanToCypher`, the plugin module |
-| s12-anthropic | Sonnet | the adapter |
 | s12-console | Sonnet | `/feed`, `/library-exam` (read-only), cards in `/admin/approvals` |
 | s12-leakage | Fable designs, Opus builds | v6 |
 | s12-bench | Sonnet; Haiku generators | feed load, store hops |
