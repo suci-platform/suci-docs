@@ -385,7 +385,7 @@ for s in subs: imp.append([iid(s["id"]), iid(s["parent"]["id"]), "Sub-task", s["
 sheet("Jira Import", [("Work item ID", 10), ("Parent", 9), ("Work type", 10), ("Summary", 80), ("Description", 80), ("Component", 22), ("Fix version", 32), ("Status", 11), ("Labels", 34), ("External ID", 13)], imp)
 number("Requirements", reqs, lambda q: q["fid"], "Feature ID", "%s")
 for q in reqs:
-    q["id"] = q["fid"]; hit = [x for x in suci if named(q["fid"], x[4])] or [x for x in suci if named(q["fid"], x[0])]   # else the thread that names it; q["sprints"] = sorted({x[1] for x in hit}, key=lambda v: int(re.search(r"\d+", v)[0]))
+    q["id"] = q["fid"]; hit = [x for x in suci if named(q["fid"], x[4])] or [x for x in suci if named(q["fid"], x[0])]; q["sprints"] = sorted({x[1] for x in hit}, key=lambda v: int(re.search(r"\d+", v)[0]))
     st = {x[5] for x in hit}; q["status"] = "Not in the sprint plan" if not st else "Planned" if st == {"To Do"} else "Built (planned sprints done)" if st == {"Done"} else "Partly built"
 sheet("Requirements", [("Feature ID", 13), (J, 14), ("Requirement", 110), ("Group", 44), ("Release", 10), ("Sprints", 22), ("Status by Sprint Plan", 26), ("Source", 48)],
     [[q["fid"], q["jira"], q["text"], q["group"], q["rel"], ", ".join(q["sprints"]), q["status"], q["src"]] for q in reqs], [J])
