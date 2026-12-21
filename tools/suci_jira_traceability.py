@@ -198,7 +198,7 @@ for repo, product in PRODUCTS:
         sha, s["date"] = blame.get(s["line"], ("", dates[s["release"]])); s["wrote"] = sha; s["fix"] = "r1" if seen.get(sha) == "r1" else PENDING
     if not mine:                                                               # no changelog: each commit that builds something is a story
         for c in commits:
-            if c["repo"] == repo and len(c["subject"]) > 15 and not re.match(r"(merge|wip|docs?|readme|typo|bump|drishti jira|remove the drishti|traceability)\b", c["subject"], re.I):
+            if c["repo"] == repo and len(c["subject"]) > 15 and not re.match(r"(merge|wip|docs?|readme|typo|bump|drishti jira|remove the drishti|traceability|jira tracker|sprint plan and jira)\b", c["subject"], re.I):
                 body = c["subject"] + (". " + plain(c["body"]) if c["body"].strip() else "")
                 s = dict(product=product, repo=repo, release=c["release"], date=c["date"], section="", text=body, title=summary(c["subject"]), src=f"{repo}@{c['sha'][:10]}", line=0, own=c["sha"], fix="r1" if c["release"] == "r1" else PENDING)
                 mine.append(s)
