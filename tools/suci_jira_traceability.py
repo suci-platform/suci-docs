@@ -225,7 +225,7 @@ for n, l in enumerate(PLAN.read_text().splitlines(), 1):
     feats = feats.strip(" |—"); num = int(re.search(r"\d+", x[1])[0]); carried = re.search(r"\*\*Carried into (S\d+):\*\* (.*)", work)
     done = num <= SUCI_DONE
     if carried and int(carried[1][1:]) > SUCI_DONE:
-        for part in re.split(r";\s+|\. (?=Before)", carried[2].split("**Closed")[0]): plan("Suci Server", "suchi-docs", "product/Suci_Sprint_Plan.md", f"Carried into {carried[1]}", summary(part[:1].upper() + part[1:]), part, n, carried[1], "Sprint plan: carried over")
+        for part in re.split(r";\s+(?![^(]*\))|\. (?=Before)", carried[2].split("**Closed")[0]): plan("Suci Server", "suchi-docs", "product/Suci_Sprint_Plan.md", f"Carried into {carried[1]}", summary(part[:1].upper() + part[1:]), part, n, carried[1], "Sprint plan: carried over")
     for part in re.split(r";\s+(?![^(]*\))", work.split("· **done")[0]):
         part = part.strip(" ·|")
         if len(part) < 6: continue
