@@ -184,7 +184,7 @@ Whichever store is chosen:
 **AGE:** benchmarked against the chosen store only if the S10 10M bench misses its deep-path target. Below the cut line.
 
 ## 5. Carried items
-- **Hosted-model adapter for `LlmGateway`: postponed by the owner to a later sprint (not in R2).** Tier 3 runs on the local model only (Phi-4 14B, fallback Granite 3.3 8B). Production keeps refusing `external`. The gateway's provider interface stays as it is, so the adapter can be added later without changing callers.
+- **Hosted-model adapter for `LlmGateway`: postponed by the owner to a later sprint (not in R2).** Tier 3 runs on the local model only (Phi-4-mini-instruct 3.8B, fallback Granite 3.3 2B; about 4 GB together). The Library Exam gates them per language on recall, relation F1 and grounding rejects; below the floor, Granite 3.3 8B alone. Before pinning: the LICENSE at the pinned revision, our own GGUF conversion with a pinned llama.cpp commit (or the publisher's own), SHA-256 of source and GGUF, the chat template checked. Production keeps refusing `external`. The gateway's provider interface stays as it is, so the adapter can be added later without changing callers.
 - NOTICE entries for gRPC (Apache-2.0) and protobuf (BSD-3), if still missing.
 
 ## 6. R2 gate (Fable, last). Tag `r2` on one commit, from a fresh database built from the full schema file.
