@@ -4,11 +4,13 @@
 
   uv run --with openpyxl --with scikit-learn tools/drishti_jira_traceability.py ~/IdeaProjects/drishti-platform Drishti_JIRA_Traceability.xlsx
 
+Run again on an existing workbook, it keeps every ID, every Jira key and every Epic ID in it, and gives new items the next numbers.
+
 Nothing is invented: every row names the file and line, or the commit, it came from. Epics are groupings made by the rules in AREAS.
 """
 import re, subprocess, sys, collections, datetime as dt
 from pathlib import Path
-from openpyxl import Workbook
+from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 from openpyxl.utils import get_column_letter as L
 
@@ -52,6 +54,7 @@ AREAS = [
     ("Build, testing and release engineering", r"\btests?\b|\bbuild|maven|\bci\b|\bgate|junit|release (gate|zip|process|train|checklist|rehearsal)|spring boot|java 2\d|\bguards?\b|archunit|npm|wheel|reactor|refactor"),
 ]
 RX = [(a, re.compile(p, re.I)) for a, p in AREAS]
+SUCI_DONE = 10                                                                # the last finished Suci sprint
 OTHER = "General enhancements"
 
 def git(repo, *a):
@@ -125,6 +128,29 @@ def itype(title, section):
     return "Story"
 
 stories, subs, releases, commits = [], [], [], []
+
+# --- what the workbook already holds: its IDs, Jira keys and epics stay ----------------------------------------------------------------------
+OLD = {}                                                                       # sheet -> key -> [rows], in order, taken one by one
+def remember(name, key):
+    d = OLD[name] = collections.defaultdict(list)
+    if OUT.exists() and name in old.sheetnames:
+        it = old[name].iter_rows(values_only=True); head = next(it)
+        for row in it: x = dict(zip(head, row)); d[key(x)].append(x)
+if OUT.exists(): old = load_workbook(OUT, read_only=True, data_only=True)
+origin = lambda src: re.split(r"[/@]", src)[0]
+remember("Epics", lambda x: x["Epic Name"])
+remember("Built Features", lambda x: (origin(x["Source"]), x["Summary"]))
+remember("Planned Features", lambda x: (origin(x["Source"]), x["Summary"]))
+remember("Sub-tasks", lambda x: (x["Parent ID"], x["Summary"]))
+remember("Suci Roadmap", lambda x: (x["Sprint"], x["Summary"]))
+KEY = "Jira Key (fill in)"
+def number(name, items, key, idcol, fmt):
+    """Gives each item its old ID and Jira key, or the next free number."""
+    top = max([int(re.search(r"(\d+)$", x[idcol])[1]) for v in OLD[name].values() for x in v], default=0)
+    for s in items:
+        was = OLD[name][key(s)].pop(0) if OLD[name].get(key(s)) else None
+        if was: s["id"], s["jira"], s["was"] = was[idcol], was[KEY], was
+        else: top += 1; s["id"], s["jira"] = fmt % top, None
 
 # --- built work: changelogs --------------------------------------------------------------------------------------------------------------
 for repo, product in PRODUCTS:
@@ -242,19 +268,28 @@ epics = {}
 for p in prod:
     for a in names:
         if any(s["product"] == p and s["area"] == a for s in stories):
-            epics[p, a] = dict(id=f"DRI-E{len(epics) + 1:03d}", name=f"{p}: {a}", product=p, area=a, horizon="Built")
+            epics[p, a] = dict(name=f"{p}: {a}", product=p, area=a, horizon="Built")
 for s in stories: s["epic"] = epics[s["product"], s["area"]]
 for s in planned:
     key = (s["product"], "PLAN", s["theme"])
-    if key not in epics: epics[key] = dict(id=f"DRI-E{len(epics) + 1:03d}", name=f"[Planned] {s['product']}: {s['theme']}"[:240], product=s["product"], area=s["theme"], horizon="Planned")
+    if key not in epics: epics[key] = dict(name=f"[Planned] {s['product']}: {s['theme']}"[:240], product=s["product"], area=s["theme"], horizon="Planned")
     s["epic"] = epics[key]
 rank = {p: i for i, p in enumerate(prod)}
 stories.sort(key=lambda s: (s["date"] or "", rank[s["product"]], s["line"]))
-for i, s in enumerate(stories, 1): s["id"] = f"DRI-{i:05d}"
-for i, s in enumerate(planned, 1): s["id"] = f"DRI-P{i:04d}"
+number("Epics", epics.values(), lambda e: e["name"], "Epic ID", "DRI-E%03d")
+number("Built Features", stories, lambda s: (s["repo"], s["title"]), "Issue ID", "DRI-%05d")
+number("Planned Features", planned, lambda s: (s["repo"], s["title"]), "Issue ID", "DRI-P%04d")
+byid = {e["id"]: e for e in epics.values()}
+for s in stories + planned:
+    if s.get("was"): s["epic"] = byid.get(s["was"]["Epic ID"], s["epic"])     # an issue moved by hand stays where it was put
 for s in subs: s["id"] = None
 nth = collections.Counter(); subs = [s for s in subs if s["parent"].get("id")]
-for s in subs: nth[s["parent"]["id"]] += 1; s["id"] = f"{s['parent']['id']}.{nth[s['parent']['id']]}"
+for v in OLD["Sub-tasks"].values():
+    for x in v: nth[x["Parent ID"]] = max(nth[x["Parent ID"]], int(x["Sub-task ID"].rsplit(".", 1)[1]))
+for s in subs:
+    pid = s["parent"]["id"]; was = OLD["Sub-tasks"].get((pid, s["title"]))
+    if was: x = was.pop(0); s["id"], s["jira"] = x["Sub-task ID"], x[KEY]
+    else: nth[pid] += 1; s["id"], s["jira"] = f"{pid}.{nth[pid]}", None
 
 # --- commits to stories: the most similar wording in the same repository, in the weeks before the release that tells it -----------------------
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -307,20 +342,20 @@ def erow(i, e):
     r = i + 2; tab = "Built Features" if e["horizon"] == "Built" else "Planned Features"; n = ns if e["horizon"] == "Built" else np_
     g = lambda col: f"'{tab}'!${col}$2:${col}${n}"
     built = [s for s in stories if s["epic"] is e]
-    return [e["id"], None, "Epic", e["name"], e["product"], e["area"], e["horizon"], f"=COUNTIF({g('F')},A{r})", f'=COUNTIFS({g("F")},A{r},{g("C")},"Story")', f'=COUNTIFS({g("F")},A{r},{g("C")},"Bug")',
+    return [e["id"], e["jira"], "Epic", e["name"], e["product"], e["area"], e["horizon"], f"=COUNTIF({g('F')},A{r})", f'=COUNTIFS({g("F")},A{r},{g("C")},"Story")', f'=COUNTIFS({g("F")},A{r},{g("C")},"Bug")',
         f'=COUNTIFS({g("F")},A{r},{g("C")},"Task")', f"=COUNTIF('Commits'!$G$2:$G${nc},A{r})", min((s["date"] for s in built), default=""), max((s["date"] for s in built), default="")]
 sheet("Epics", [("Epic ID", 11), (J, 14), ("Issue Type", 10), ("Epic Name", 70), ("Product", 24), ("Area", 48), ("Horizon", 10), ("Issues", 9), ("Stories", 9), ("Bugs", 8), ("Tasks", 8), ("Commits", 10), ("First release", 13), ("Latest release", 13)],
     [erow(i, e) for i, e in enumerate(el)], [J])
 def srow(s):
     cs = s.get("commits", []); order = sorted(cs, key=lambda c: -c["sim"]); mods = collections.Counter(m for c in cs for m in c["mods"]); tests = sorted({t for c in cs for t in c["tests"]})
-    return [s["id"], None, s["type"], s["title"], desc(s), s["epic"]["id"], s["epic"]["name"], s["product"], s["area"], s["release"], s["date"], s["status"], s["section"], len(cs) or None,
+    return [s["id"], s["jira"], s["type"], s["title"], desc(s), s["epic"]["id"], s["epic"]["name"], s["product"], s["area"], s["release"], s["date"], s["status"], s["section"], len(cs) or None,
         ", ".join(c["sha"][:10] for c in order[:12]), ", ".join(m for m, _ in mods.most_common(5)), len(tests) or None, "\n".join(tests[:5]), s["src"]]
 sheet("Built Features", [("Issue ID", 11), (J, 14), ("Issue Type", 10), ("Summary", 80), ("Description", 80), ("Epic ID", 11), ("Epic Name", 45), ("Product", 22), ("Component", 34), ("Fix Version", 18), ("Release Date", 12), ("Status", 11),
     ("Changelog Section", 28), ("Linked Commits", 10), ("Commit SHAs (closest 12)", 34), ("Modules Touched", 34), ("Test Files", 9), ("Test Evidence (first 5)", 44), ("Source", 34)], [srow(s) for s in stories], [J])
 sheet("Planned Features", [("Issue ID", 11), (J, 14), ("Issue Type", 10), ("Summary", 80), ("Description", 80), ("Epic ID", 11), ("Epic Name", 55), ("Product", 22), ("Target", 34), ("Status", 10), ("Basis", 44), ("Source", 48)],
-    [[s["id"], None, s["type"], s["title"], desc(s), s["epic"]["id"], s["epic"]["name"], s["product"], s["target"] or "Not scheduled", "To Do", s["kind"], s["src"]] for s in planned], [J])
+    [[s["id"], s["jira"], s["type"], s["title"], desc(s), s["epic"]["id"], s["epic"]["name"], s["product"], s["target"] or "Not scheduled", "To Do", s["kind"], s["src"]] for s in planned], [J])
 sheet("Sub-tasks", [("Sub-task ID", 13), (J, 14), ("Parent ID", 11), ("Issue Type", 10), ("Summary", 80), ("Description", 90), ("Parent Summary", 60), ("Product", 22), ("Source", 34)],
-    [[s["id"], None, s["parent"]["id"], "Sub-task", s["title"], desc(s), s["parent"]["title"], s["parent"]["product"], s["src"]] for s in subs], [J])
+    [[s["id"], s["jira"], s["parent"]["id"], "Sub-task", s["title"], desc(s), s["parent"]["title"], s["parent"]["product"], s["src"]] for s in subs], [J])
 sheet("Releases", [("Product", 24), ("Release", 26), ("Date", 12), ("Changelog Heading", 90), ("Issues", 9), ("Date Note", 38)],
     [[p, r, d, h, f"=COUNTIFS('Built Features'!$H$2:$H${ns},A{i},'Built Features'!$J$2:$J${ns},B{i})", note] for i, (p, r, d, h, _, note) in enumerate(releases, 2)])
 bp = [p for p in prod if any(s["product"] == p for s in stories)]; ba = [a for a in names if any(s["area"] == a for s in stories)]
@@ -348,7 +383,9 @@ for n, l in enumerate(PLAN.read_text().splitlines(), 1):
     for part in re.split(r";\s+(?![^(]*\))", scope):
         part = part.strip(" ·|")
         if len(part) > 5:
-            num = int(re.search(r"\d+", x[1])[0]); suci.append([f"SUCI-{len(suci) + 1:04d}", None, rel, x[1], "Story", summary(part), plain(part), feats.strip(" |"), "Done" if num <= 10 else "To Do", f"suchi-docs/product/Suci_Sprint_Plan.md:{n}"])
+            num = int(re.search(r"\d+", x[1])[0]); suci.append([None, None, rel, x[1], "Story", summary(part), plain(part), feats.strip(" |"), "Done" if num <= SUCI_DONE else "To Do", f"suchi-docs/product/Suci_Sprint_Plan.md:{n}"])
+sr = [dict(row=x) for x in suci]; number("Suci Roadmap", sr, lambda d: (d["row"][3], d["row"][5]), "Issue ID", "SUCI-%04d")
+for d in sr: d["row"][:2] = [d["id"], d["jira"]]
 sheet("Suci Roadmap", [("Issue ID", 11), (J, 14), ("Epic (Release or Thread)", 48), ("Sprint", 10), ("Issue Type", 10), ("Summary", 90), ("Description", 80), ("Feature IDs", 26), ("Status", 10), ("Source", 44)], suci, [J])
 
 ws = wb["Sheet"]; ws.title = "Read Me"; dates = sorted(c["date"] for c in commits); linked = sum("story" in c for c in commits)
@@ -374,3 +411,7 @@ for r in range(5, 15): ws.cell(r, 2).number_format = "#,##0"
 wb.save(OUT)
 print("epics", len(el), "built", len(stories), collections.Counter(s["type"] for s in stories), "planned", len(planned), "subs", len(subs), "commits", len(commits), "linked", linked, collections.Counter(c.get("conf") for c in commits), "suci", len(suci))
 print("stories with commits", sum("commits" in s for s in stories)); print(collections.Counter(s["area"] for s in stories).most_common()); print(collections.Counter(s["product"] for s in stories))
+new = sum("was" not in s for s in stories + planned); print("new issues", new)
+for name, d in OLD.items():                                                    # rows whose source text is gone or reworded: look before pushing
+    gone = [x for v in d.values() for x in v]
+    if gone: print("GONE from", name, len(gone), "| with a Jira key:", [(next(iter(x.values())), x[KEY]) for x in gone if x[KEY]])
