@@ -254,9 +254,12 @@ for n, l in enumerate(DOC.read_text().splitlines(), 1):
     m = re.match(r"\| \**(F-[A-Z]+-\d+)\** \| (.*) \| ([^|]*) \|\s*$", l)
     if m and m[1] not in {q["fid"] for q in reqs}: reqs.append(dict(fid=m[1], text=plain(m[2]), rel=plain(m[3]), group=group, src=f"suchi-docs/product/{DOC.name}:{n}"))
 def named(fid, feats):                                                         # "F-LAKE-01/02" and "F-RM-01..03" name several
-    for fam, a, op, b in re.findall(r"(F-[A-Z]+)-(\d+)(?:(/|\.\.)(\d+))?", feats):
-        nums = range(int(a), int(b) + 1) if op == ".." else [int(a)] + ([int(b)] if b else [])
-        if fid in {f"{fam}-{x:02d}" for x in nums}: return True
+    for fam, nums in re.findall(r"(F-[A-Z]+)((?:-\d+)(?:(?:/|\.\.)\d+)*)?", feats):
+        if not nums:                                                           # "F-RBAC" alone names the whole family
+            if fid.rsplit("-", 1)[0] == fam: return True
+            continue
+        n = [int(x) for x in re.findall(r"\d+", nums)]; n = range(n[0], n[-1] + 1) if ".." in nums else n
+        if fid in {f"{fam}-{x:02d}" for x in n}: return True
     return False
 
 # --- epics -------------------------------------------------------------------------------------------------------------------------------
@@ -382,7 +385,7 @@ for s in subs: imp.append([iid(s["id"]), iid(s["parent"]["id"]), "Sub-task", s["
 sheet("Jira Import", [("Work item ID", 10), ("Parent", 9), ("Work type", 10), ("Summary", 80), ("Description", 80), ("Component", 22), ("Fix version", 32), ("Status", 11), ("Labels", 34), ("External ID", 13)], imp)
 number("Requirements", reqs, lambda q: q["fid"], "Feature ID", "%s")
 for q in reqs:
-    q["id"] = q["fid"]; hit = [x for x in suci if named(q["fid"], x[4])]; q["sprints"] = sorted({x[1] for x in hit}, key=lambda v: int(re.search(r"\d+", v)[0]))
+    q["id"] = q["fid"]; hit = [x for x in suci if named(q["fid"], x[4])] or [x for x in suci if named(q["fid"], x[0])]   # else the thread that names it; q["sprints"] = sorted({x[1] for x in hit}, key=lambda v: int(re.search(r"\d+", v)[0]))
     st = {x[5] for x in hit}; q["status"] = "Not in the sprint plan" if not st else "Planned" if st == {"To Do"} else "Built (planned sprints done)" if st == {"Done"} else "Partly built"
 sheet("Requirements", [("Feature ID", 13), (J, 14), ("Requirement", 110), ("Group", 44), ("Release", 10), ("Sprints", 22), ("Status by Sprint Plan", 26), ("Source", 48)],
     [[q["fid"], q["jira"], q["text"], q["group"], q["rel"], ", ".join(q["sprints"]), q["status"], q["src"]] for q in reqs], [J])
