@@ -83,6 +83,7 @@
 | S13 | Shelves (static, dynamic, hybrid, Study Table), with rules backfilled when they change; Shelf subgraphs (Tier C) | F-SHELF-01 |
 | S14 | Reading Room screen (shelf list, graph canvas, Librarian chat v1); Time Machine scrubber | F-ROOM-01, F-TRU-01 |
 | S15 | Semantic Diff (text, triples, numbers); Impact Ripple with owner tasks | F-DIFF-01, F-TRU-05 |
+| S15 (added) | Hosted embedding behind the Embedder seam (OpenAI-compatible first), with the hosted LLM adapter; design: design/S12_Hosted_Embedding.md | owner request 2026-12-28 |
 | S16 | Retention, legal hold, disposition certificates; crypto-shredding workflow; DSAR search | F-RM-01..03, F-PRIV-01/02 |
 | S17 | Workflow (maker-checker), attestation campaigns, re-certification; walls, break-glass, access recertification | F-WF-01..03, F-SEC-04/09/10 |
 | S18 | Pilot bank onboarding on one Wing (Market Risk or Counterparty Credit) | — |
