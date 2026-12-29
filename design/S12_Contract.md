@@ -1,8 +1,13 @@
 # Sprint 12 contract: change feed, model cards, Library Exam, first external graph store, R2 gate
 
-The lead reconciled this from two independent analyses (Fable and Opus), both of which read main at `ae51b4c` (end of S9, schema 0.18.0). Nothing from S10 or S11 exists in the code yet. S12 builds on what their contracts promise:
+The lead reconciled this from two independent analyses (Fable and Opus), which read main at the end of S9. **Refreshed at the S11 gate ([S11_Gate.md](S11_Gate.md)) against suci-server main as pushed at the end of S11 (schema 0.23.0 in `SchemaFile`).** S10 and S11 are on main. S12 builds on:
 - from S10: `publication_log` with `kind` and `card_id`, `OutboxCursor`, `llm_calls`, `LlmGateway`, `card_no`;
-- from S11: `embed_models`, search, the 10M bench.
+- from S11:
+  - search with the R2 routes: the scope cover (`ScopeDocs`), `WordsLane` and `MeaningLane` (index routes only for a reader of every Library, whole, nothing denied; every other scope reads its own documents by key), `PlanGuard`, `LibrarySearch`;
+  - in-server embedding (module `suci-embed`: `Embedder`, `OnnxEmbedder`; the worker is optional), `embed_models`;
+  - the leakage gate: the order-balanced paired shift, two-sided, within max(0.5 ms, 2%), on copied worlds timed interleaved;
+  - the 1M and 10M benches (`bench.sh --search`, `--leakage`), `docs/LIMITS.md` and `docs/SIZING.md`;
+  - Windows portability, untested on Windows.
 
 Builders follow [Builder_Rules.md](Builder_Rules.md).
 
@@ -15,9 +20,15 @@ S12 closes Release 2. At the gate (§6) the repositories are tagged `r2`.
 2. webhooks (the pull feed stays);
 3. console screens beyond read-only.
 
+**S12 is fuller since the S11 gate** (the search lane, §4a). If it does not fit, these go next, in this order, after the three above:
+
+4. inline `lex` without positions (§4a item 2), to R3, with the per-passage word cost kept as a stated limit;
+5. GIN-first words for carved scopes (§4a item 1), to R3: carved scopes over about 30,000 passages keep their S11 limits;
+6. the AGE benchmark (§4), already below the line.
+
 (The PDF carry-over is done: PDF text shipped in S11. The hosted-model adapter is out of S12 by the owner's decision: see §5.)
 
-These are never cut: the pull feed, model cards, the Library Exam, the conformance kit and leakage suite against the external store, and the R2 gate.
+These are never cut: the pull feed, model cards, the Library Exam, the conformance kit and leakage suite against the external store, the 10M rerun with its leakage gate (§4a items 3 to 5), and the R2 gate.
 
 ## Owner decisions
 **Decided by the owner (after this contract was first written):**
@@ -46,7 +57,7 @@ The analysis follows.
 6. **Shredding on an external store:** the remote store's own logs and backups may keep plaintext after DROP GRAPH. Should external stores hold only NONE-protected (non-shreddable) tiers, or accept this with a LIMITS entry? Default: a LIMITS entry plus a required log-retention setting.
 
 ## 0. Foundation (one Opus builder, first)
-- **Schema 0.20.0 → 0.21.0.**
+- **Schema 0.23.0 → 0.24.0.**
   - `publication_log` gains `tx_id xid8`, `subject TEXT NULL` (an ontology IRI, card id or exam run id) and the new kinds below. Rows are written in the transaction of the change they describe.
   - New tables: `feed_subscriptions`, `feed_deliveries` (only rows in flight or dead), `model_cards`, `extraction_runs`, `exam_runs`.
   - Permissions `model.approve`, `exam.run`, `feed.manage`; role `model-validator`, which has no `content.read`.
@@ -135,7 +146,7 @@ Cards ship as files in suci-ml and are approved inside the bank's own installati
 - `extraction_runs(card_id, tier, model_card_id, models_lock_sha256, at)`: one row per Edition and tier, not per mention.
 - `embed_models.model_card_id` and `llm_calls.model_card_id`.
 
-**Gate.** In production, Tier 2, embedding and Tier 3 refuse to run on real documents unless the worker's reported lock hash matches an APPROVED card. A held run shows on the Dock with one sentence. Old output keeps its old card; re-extract and re-embed are jobs.
+**Gate.** In production, Tier 2, embedding and Tier 3 refuse to run on real documents unless the model's hash matches an APPROVED card. For a worker that is its reported lock hash. For in-server embedding (the default) it is the joined model's SHA-256, as pinned in `pieces.json` and `embed_models.sha256`: the checked-in multilingual-e5-small gets a card, and `OnnxEmbedder` embeds nothing in production without it. For the local LLM it is the GGUF's SHA-256. A held run shows on the Dock with one sentence. Old output keeps its old card; re-extract and re-embed are jobs.
 
 **API and console.** `GET/POST /api/v1/models/cards`, `/{id}/versions`, `/{id}/propose`. The console screen `/library-exam` lists cards, their history and linked runs; approval goes through `/admin/approvals`.
 
@@ -183,13 +194,32 @@ Whichever store is chosen:
 
 **AGE:** benchmarked against the chosen store only if the S10 10M bench misses its deep-path target. Below the cut line.
 
+## 4a. Search carried from the S11 gate (s12-search, Opus; Fable gates)
+The S11 rule holds: no route may rank, count or spend time on a row the reader cannot see. Each route change ships only after its own leakage run (the paired-shift gate at 1M, answers identical in both worlds, the planted-leak control firing).
+1. **GIN-first words for carved scopes.** The Library's `GIN (lang_group, lex)` is read as a bitmap and ANDed with the scope's own rows (the cover's document keys); no per-row `lex` read. Its cost follows the term's matches in the whole Library, so the run must show that it does not follow what is hidden. Measured by hand in S11 on the agent class: 85 ms hot against 16.4 s.
+2. **Inline `lex` for matching.** A stripped `tsvector` without positions, stored inline; the full `lex` is read only for the passages being scored. Its own leakage run.
+3. **10M rerun on a quiet host where the search set fits in memory** (about 30 GB per 10M passages, SIZING), with plans recorded (`--profile`), the load noted per cell, and the query embedding (in-server), Card lookup, concept lane and audit line inside the timed path.
+4. **The leakage gate at 10M** on that host. If two copies of the database do not fit, the gate stands at 1M and the report says why.
+5. **HNSW recall on real embeddings.** A corpus embedded in-server (about 57 passages/s: 1M passages in about 5 hours), recall@10 against exact search at `ef_search` 200, 400 and 800, counted by ties as in `SearchBenchRecallTest`. The `ef_search` the server uses is set from it.
+6. **As-of cap.** Set from the rerun: the largest number of documents with p95 under 3 s. The S11 cap of 2,000 documents timed out at 10M.
+7. **Windows.** The owner tests on Windows; findings are fixed here. Every new script gets its `.cmd` twin and follows `.gitattributes`. The lake release that carries the Windows fixes is taken in the foundation.
+
 ## 5. Carried items
-- **Hosted-model adapter for `LlmGateway`: postponed by the owner to a later sprint (not in R2).** Tier 3 runs on the local model only (Phi-4-mini-instruct 3.8B, fallback Granite 3.3 2B; about 4 GB together). The Library Exam gates them per language on recall, relation F1 and grounding rejects; below the floor, Granite 3.3 8B alone. Before pinning: the LICENSE at the pinned revision, our own GGUF conversion with a pinned llama.cpp commit (or the publisher's own), SHA-256 of source and GGUF, the chat template checked. Production keeps refusing `external`. The gateway's provider interface stays as it is, so the adapter can be added later without changing callers.
+- **Hosted-model adapter for `LlmGateway`: postponed by the owner to a later sprint (not in R2).** Tier 3 runs on the local model only (Phi-4-mini-instruct 3.8B, fallback Granite 3.3 2B; about 4 GB together). The Library Exam gates them per language on recall, relation F1 and grounding rejects; below the floor, Granite 3.3 8B alone. **Speed, measured in S11 on CPU (12 threads, a loaded machine, so floors):** Phi-4-mini writes 18 tokens/s and reads 84; Granite 2B writes 20 and reads 106; a passage takes about 8 s. So Tier 3 and the exam's Tier 3 items run as a background batch, never while a reader waits, and the exam set is sized to that speed. Before pinning: the LICENSE at the pinned revision, our own GGUF conversion with a pinned llama.cpp commit (or the publisher's own), SHA-256 of source and GGUF, the chat template checked. Production keeps refusing `external`. The gateway's provider interface stays as it is, so the adapter can be added later without changing callers.
+- **Hosted embedding and the hosted LLM adapter are S15** ([S12_Hosted_Embedding.md](S12_Hosted_Embedding.md)). In S12, `models.lock` v2 keeps `runtime{provider, model}` as a format only; nothing hosted runs.
 - NOTICE entries for gRPC (Apache-2.0) and protobuf (BSD-3), if still missing.
 
 ## 6. R2 gate (Fable, last). Tag `r2` on one commit, from a fresh database built from the full schema file.
 1. Leakage v6 (feed, cards, exams, the external store): 0 findings, and the planted-leak control fires.
-2. Search p95 under 200 ms at 10M chunks (S11 bench, rerun).
+2. Search for now at 10M passages, 8 concurrent searches, on a host where the search tables and indexes fit in memory (SIZING), query embedding reported apart:
+   - p95 under 200 ms for a reader of every Library, and for carved scopes up to about 30,000 passages;
+   - beyond that the stated limits, each with its measured figure: the per-passage costs, meaning only over 400,000 passages, refused over 2,000,000;
+   - recall@10 at least 0.9 on real embeddings;
+   - fewer than 1 search in 1,000 with a late lane, in the classes held to 200 ms;
+   - the leakage gate (§4a item 4) with 0 findings on every route a carved reader can reach;
+   - as of: p95 under 3 s up to the cap.
+
+   A class that misses is named in LIMITS with its figure; a leakage finding blocks the tag.
 3. Tier 1 and Tier 2 bit-identical across two runs and two worker counts.
 4. Feed: no lost event over 1M positions with out-of-order commits; kill-and-resume replay shows duplicates only; a long transaction makes the feed wait and never skip.
 5. Conformance kit and leakage green on PostgreSQL and the external store; its K-S result recorded.
@@ -206,15 +236,18 @@ One script runs these checks and writes the gate report as a signed Library Exam
 | s12-cards | Sonnet; Haiku writes card and lock entries | `app/models/*`, change handlers, the model gate |
 | s12-exam | Opus harness; Haiku items; Sonnet report | `suci-eval/exam/*`, CLI, job |
 | s12-store | Opus; Fable gate | `PlanToSparql` or `PlanToCypher`, the plugin module |
+| s12-search | Opus; Fable owns the leakage runs and gates | §4a: `app/search/*`, the search parts of the schema (through the foundation), `SearchBenchRun`, `SearchRoutesLeakageTest` |
 | s12-console | Sonnet | `/feed`, `/library-exam` (read-only), cards in `/admin/approvals` |
 | s12-leakage | Fable designs, Opus builds | v6 |
 | s12-bench | Sonnet; Haiku generators | feed load, store hops |
 | s12-gate (last) | Fable | §6 |
 
-**Order:** foundation → feed ∥ cards ∥ store → exam (needs cards) → leakage v6 → bench → gate.
+**Order:** foundation → feed ∥ cards ∥ store ∥ search → exam (needs cards) → leakage v6 → bench (the 10M rerun included) → gate.
 
 **Risks:**
-- S10 and S11 carry-over.
+- The S11 carries (§4a): a quiet host with about 30 GB free for the search set is needed for the 10M rerun, and this machine has been shared in every run so far.
+- GIN-first words may fail its leakage run; it then does not ship, and the S11 limits stand.
+- The S10 carries the lead confirms in the sprint plan (Lens off, leakage v4 on three nodes, `eraseDerived`, Tier 3 network denial, the Tier 1 golden set).
 - The feed is a new door with time and count channels.
 - `PlanToSparql` must round-trip every plan node the kit uses.
 - The size of a scope against a remote store's request limits.

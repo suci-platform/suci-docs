@@ -1,12 +1,13 @@
 # Sprint 13 contract: Shelves (static, dynamic, hybrid, Study Table) and Shelf subgraphs (Tier C)
 
-The lead reconciled this from two independent analyses, Fable's and Opus's. Both read main at `cf39d7a` (S10 mostly merged, schema 0.19.0).
+The lead reconciled this from two independent analyses, Fable's and Opus's. Both read main at `cf39d7a` (S10 mostly merged). **Refreshed at the S11 gate ([S11_Gate.md](S11_Gate.md)):** S11 is on main (schema 0.23.0); S12 takes it to 0.24.0.
 
 S13 opens Release 3. It builds on:
 - S10: `ReaderSql`, `NowAccess`, `EpochCache`, `VisibleNow`, `OutboxCursor`, `publication_log`;
-- S11 and S12, where present: search, the change feed, the SPARQL plugin.
+- S11 (on main): search with the scope cover (`ScopeDocs`), the by-key routes for carved scopes and the paired-shift leakage gate;
+- S12, where present: the change feed, the SPARQL plugin.
 
-The core of S13 depends only on S10. Builders follow [Builder_Rules.md](Builder_Rules.md).
+The core of S13 depends only on S10; `shelf=` on search depends on S11. Builders follow [Builder_Rules.md](Builder_Rules.md).
 
 **Rule for the whole sprint: a Shelf is a selector, never a grant.** What a reader gets from a Shelf is always the reader's scope intersected with the Shelf's membership. A reader never gets:
 - a count of members they cannot see;
@@ -26,7 +27,7 @@ These are never cut:
 - maker-checker on shares that widen;
 - the fenced, resumable backfill;
 - SHELF tier hardening;
-- leakage v7, the K-S tests and the differential test.
+- leakage v7, the timing gate and the differential test.
 
 ## Owner decisions
 The owner **approved decisions 1, 4 and 5** after this contract was written: structured rules, a 30-day Study Table with a 90-day maximum, and agents limited to their own Study Tables. The other decisions keep the lead's defaults.
@@ -41,7 +42,7 @@ The owner **approved decisions 1, 4 and 5** after this contract was written: str
 6. **Tier C is virtual in S13.** It is the union of member Edition graphs, worked out per reader. Materialised Shelf graphs stay deferred.
 7. **Freshness.** A new Edition may be readable before the matcher has matched it. That is a lag, never a leak, and goes in LIMITS. Ingest never waits on rules.
 
-## 0. Foundation (Opus, first). Schema 0.21.x → 0.22.0
+## 0. Foundation (Opus, first). Schema 0.24.x → 0.25.0
 The `shelves` and `shelf_members` tables (`db/suci-schema.sql:925-941`) are unused. Nothing reads or writes them, so they are rewritten in place.
 
 **Tables**
@@ -153,7 +154,7 @@ Dynamic membership is therefore decided **only by the Edition the reader sees**.
 
 **Timing.**
 - Member reads start from the reader's side: the reader's allowed-minus-denied ordinal ranges go into `shelf_volume_index`, with one `reader_edition` probe per visible Volume. Hidden Volumes cost nothing.
-- The residual is a visible Volume whose only matches are hidden Editions. It costs one probe, is measured by K-S and is recorded in LIMITS. If K-S fails, the answer is padded to fixed buckets, as in S11.
+- The residual is a visible Volume whose only matches are hidden Editions. It costs one probe and is recorded in LIMITS. It is gated as S11 ended: two copied worlds that differ only in hidden plants, timed interleaved, the order-balanced paired shift two-sided within max(0.5 ms, 2%), with the K-S figure reported beside it. If it fails, the route is rebuilt to read nothing hidden; padding is not the remedy (S11 showed it covers only shifts well under a step).
 
 **Free text.** A curator can type a secret into a Shelf title, as into any document. This goes in LIMITS.
 
@@ -162,7 +163,13 @@ Dynamic membership is therefore decided **only by the Edition the reader sees**.
 - `ScopeSql.selectors` adds: the graph's card is a member card at (validAt, knownAt), using the same membership SQL as §1.
   - DOMAIN slices of member cards are included. Built-in slices are included only when named. DOMAIN reference data (no card) is excluded.
 - `urn:focus:<shelfId>` is accepted in `graphs`, in FROM and in the `shelf` field of `/graph/query`, and resolves to the selector. It is never stored.
-- `GET /api/v1/facts?shelf=` is added, and `shelf=` on search once S11 is on main.
+- `GET /api/v1/facts?shelf=` is added.
+- **`shelf=` on search** (`POST /api/v1/search`):
+  - A Shelf narrows, so the search is always carved, also for a reader of every Library: words "scope" and meaning "exact" only, never an index route.
+  - The reader's visible members, as of the search's time, enter the cover as document keys (`ScopeDocs.Cover.docs`), intersected with the reader's scope and `under`. Members the reader cannot see are never read.
+  - More keys than the cover allows (20,000) is refused with one sentence, as the S11 gate ruled for any Card too fine for keys.
+  - The S11 limits apply to the intersected count: the 3 s budget over 20,000 passages, meaning only over 400,000, refused over 2,000,000. The count is of the reader's own visible members, so the answers reveal nothing about hidden ones.
+  - `SearchRoutesLeakageTest` gains a Shelf with hidden members among its plants.
 - **External store (S12):** the scope expands to the visible member graphs only, so the `maxScopeGraphs` refusal reflects only what the reader can see.
 - **Lens:** shelf scopes fall back to SQL in S13. A Lens member bitmap is deferred to S14.
 
@@ -178,7 +185,7 @@ Dynamic membership is therefore decided **only by the Edition the reader sees**.
 - `POST …/proposals` for re-home and publish.
 - Audit `shelf.*`, with ALLOWED, DENIED or FAILED.
 
-**MCP:** `list_shelves`, `get_shelf` (members paged), a `shelf` argument on `query_graph` (and on `search_catalog` once S11 is on main), and `study_table_add`. Agents get no create-rule or share tools.
+**MCP:** `list_shelves`, `get_shelf` (members paged), a `shelf` argument on `query_graph` (and on `search_catalog`, through `LibrarySearch`), and `study_table_add`. Agents get no create-rule or share tools.
 
 **Console**, thin (the server decides):
 - `/shelves`: a grid;
@@ -202,13 +209,14 @@ Dynamic membership is therefore decided **only by the Edition the reader sees**.
 - `shelf=` on graph and facts;
 - a non-local rule atom planted on purpose, which the suite must catch.
 
-**K-S**, pooled, 600 per side, failing at p ≤ 0.01 with D ≥ 0.1:
+**Timing gate**, as S11 ended: copied worlds timed interleaved, the order-balanced paired shift, two-sided, within max(0.5 ms, 2%); K-S (pooled, 600 per side) is reported beside it and is no longer the gate. Probes:
 1. members with 50,000 hidden matches vs none;
 2. a hidden Shelf id vs a nonexistent one;
 3. adding a hidden node vs a missing one;
 4. a shelf-scoped graph query, hidden-heavy vs empty;
 5. `facts?shelf=`;
 6. preview of a rule matching only hidden content vs one matching nothing.
+7. search with `shelf=`, a Shelf with 10,000 hidden member passages vs none (words "scope" and meaning "exact").
 
 **Differential test.**
 - Random worlds (2k cards, 50 rules, 20 readers) under random publish, supersede, quarantine and release, shred, window, move, rule change and ontology Editions.
@@ -231,7 +239,7 @@ Dynamic membership is therefore decided **only by the Edition the reader sees**.
 | s13-tierc | Opus; Fable gate | `GraphScope`, `ScopeSql`, `GraphQueries`, `facts?shelf`, tier hardening |
 | s13-api | Sonnet | `ShelvesController`, `ShelfShareHandler`, MCP tools |
 | s13-console | Sonnet | suci-ui shelves screens |
-| s13-leakage | Fable designs, Opus builds | v7, K-S |
+| s13-leakage | Fable designs, Opus builds | v7, the timing gate |
 | s13-diff, s13-bench | Sonnet; Haiku | differential test, load |
 | s13-gate (last) | Fable | — |
 
