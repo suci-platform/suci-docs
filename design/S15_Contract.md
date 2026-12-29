@@ -76,6 +76,7 @@ S14 is expected to close at 0.26.0 (main 0.23.0, S12 0.24.0, S13 0.25.0, S14 the
 - **Normalising:** Sūci scales to length one and rounds to 16-bit floats, as today. A zero vector, a wrong count, a wrong size or a NaN is `Refused`.
 - **Length:** cut by `maxInputChars`, counted in `truncated`. A provider's "too long" is `Refused` with one sentence, never a silent retry with less text.
 - **`RateGate` and failure:** the table of design §4, as written. A fifth of every cap is kept for queries; passages can never take it.
+- **One abstraction (owner, 2026-12-29):** every embedding model, embedded in the server or hosted, implements the same `Embedder` interface (`OnnxEmbedder`, `WorkerEmbedder`, `OpenAiEmbedder`), and every language model, local or hosted, the same `LlmProvider`. Which one runs is configuration only; no caller branches on the kind, and a new kind is a new implementation, never a change to callers.
 - **`EmbedderRegistry`:** one embedder per model a node needs (the one in use, and the one being moved to). `EmbedJob` and `QueryVectors` ask it and do not know which kind answers.
 - **`EmbedStatus`** gains path, residency, host, the last failure sentence, backlog and the count of passages kept inside.
 - **Bit-identical claim.** It holds for the in-server path only. Hosted vectors are checked by tolerance. LIMITS says so.
