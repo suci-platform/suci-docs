@@ -28,9 +28,12 @@ It answers two things from the owner:
 
 **Quality is not measured.** Neither model has sat the Library Exam. The rule:
 1. When the S12 exam harness exists, run the Tier 3 set on both models, per language (EN, FR, DE). Both are on disk; no download.
-2. Granite 2B at or over the Tier 3 floor in all three: it is the bundled default.
-3. Granite 2B under the floor, Phi-4-mini over: Phi-4-mini is the bundled default (2.5 GB, 51 pieces).
-4. Both under: nothing is bundled; the existing fallback stands (Granite 3.3 8B through an operator's own server), and this note is reopened.
+2. **Rule (Fable, S12 exam ruling), applied after the decimal-comma fix to `OutputCheck` and a re-score.** Floor per language, on the full 60 passages: recall ≥ 0.70, relation F1 ≥ 0.50, grounding rejects ≤ 0.20; a score within 0.05 of a floor is rerun once and the worse counts.
+   - a) Granite 2B passes EN, FR and DE: bundle Granite.
+   - b) Otherwise, Phi-4-mini passes all three: bundle Phi.
+   - c) Neither passes all three, but at least one passes EN: bundle the one that passes more languages (Granite on a tie), and only that one. Its card lists the languages passed; Tier 3 on a passage in any other language is held with one sentence (never run and discarded, never silent); LIMITS names the held languages. Granite 3.3 8B stays an operator's own server and sits the same exam before it gets a card; it is not bundled.
+   - d) Neither passes EN: nothing is bundled; the existing fallback stands and this note is reopened.
+   - The per-language hold (a card field and a check in the Tier 3 runner) is a small item of the S13 bundled lane.
 5. **Pieces are committed only after step 1**, once, for the winner. `suci-models` history is as permanent as any other (no force-push), so a model committed and then replaced is paid for twice.
 
 **This changes one earlier line.** S12, S14 and S15 say "Phi-4-mini, fallback Granite 2B". With this note: Granite 2B is bundled; Phi-4-mini is the default only under rule 3, and otherwise an optional model an operator may add to the models folder (same pieces format, own card).

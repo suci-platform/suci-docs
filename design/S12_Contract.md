@@ -65,6 +65,7 @@ The analysis follows.
   - Permissions `model.approve`, `exam.run`, `feed.manage`; role `model-validator`, which has no `content.read`.
   - Maker-checker kinds `model.card.approve`, `model.card.retire`, `feed.webhook.create`.
   - `work_queue` kinds `exam.run` and `feed.sweep`; `cache_epochs` row `models`.
+  - `exam_runs.exam_kind` includes `T3_EXTRACT` (Fable, S12 exam ruling), so an LLM card can pass an exam of its own kind.
 - **One horizon class.** The relay's snapshot-horizon read (`tx_id < pg_snapshot_xmin`, plus the contiguity barrier) becomes the one shared `OutboxCursor` (S10), used by the relay and the feed.
 - **Plugin class loader fix.** Today the plugin loader's parent is the whole server class path (`GraphProviders.java:81`), so a plugin sees Netty, Jackson and the rest, contrary to its javadoc.
   - A filtering parent exposes only `com.ash.suci.graph.*`, the settings package and the JDK.
@@ -210,6 +211,8 @@ The S11 rule holds: no route may rank, count or spend time on a row the reader c
 5. **HNSW recall on real embeddings.** A corpus embedded in-server (about 57 passages/s: 1M passages in about 5 hours), recall@10 against exact search at `ef_search` 200, 400 and 800, counted by ties as in `SearchBenchRecallTest`. The `ef_search` the server uses is set from it.
 6. **As-of cap.** Set from the 1M rerun: the largest number of documents with p95 under 3 s at 1M. LIMITS states that the cap is measured at 1M, and gives the 10M figures beside it (80 documents 3.9 s; about 480 and more past the 10 s timeout). An as-of search that runs out of time is refused with one sentence, as today.
 7. **Windows.** The owner tests on Windows; findings are fixed here. Every new script gets its `.cmd` twin and follows `.gitattributes`. The lake release that carries the Windows fixes is taken in the foundation.
+
+**Rulings at the S12 lanes (Fable).** GIN-first words for carved scopes failed its leakage check at 100k (3.7 ms against 0.5 ms) and goes to R3 (cut line item 5): built, off by default, refused in production; the 1M gate covers the scope, stop and as-of routes. Inline `lex_terms` ships. Tier 3 floor per language as in Bundled_LLM.md; a decimal comma is accepted by the grounding check by passage language. The comparison (`op`) is scored only when given in R2; R3 asks for it and scores it.
 
 ## 5. Carried items
 - **Hosted-model adapter for `LlmGateway`: postponed by the owner to a later sprint (not in R2).** Tier 3 runs on the local model only (Phi-4-mini-instruct 3.8B, fallback Granite 3.3 2B; about 4 GB together). The Library Exam gates them per language on recall, relation F1 and grounding rejects; below the floor, Granite 3.3 8B alone. **Speed, measured in S11 on CPU (12 threads, a loaded machine, so floors):** Phi-4-mini writes 18 tokens/s and reads 84; Granite 2B writes 20 and reads 106; a passage takes about 8 s. So Tier 3 and the exam's Tier 3 items run as a background batch, never while a reader waits, and the exam set is sized to that speed. Before pinning: the LICENSE at the pinned revision, our own GGUF conversion with a pinned llama.cpp commit (or the publisher's own), SHA-256 of source and GGUF, the chat template checked. Production keeps refusing `external`. The gateway's provider interface stays as it is, so the adapter can be added later without changing callers.
