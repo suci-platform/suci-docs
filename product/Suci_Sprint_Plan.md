@@ -83,6 +83,7 @@
 | S13 | Shelves (static, dynamic, hybrid, Study Table), with rules backfilled when they change; Shelf subgraphs (Tier C) | F-SHELF-01 |
 | S14 | Reading Room screen (shelf list, graph canvas, Librarian chat v1); Time Machine scrubber | F-ROOM-01, F-TRU-01 |
 | S15 | Hosted embedding behind the Embedder seam (OpenAI-compatible first), with the hosted LLM adapter (Anthropic Messages API, EXTRACT only); contract: design/S15_Contract.md | owner request 2026-12-28 |
+| S16 (side lane) | GIN-first words for carved scopes with the scope in the index key, and the 10M in-memory rerun with its leakage gate if a quiet host exists (S12/S13 rulings) | S12 carry-over |
 | S16 | Semantic Diff (text, triples, numbers); Impact Ripple with owner tasks (moved from S15; own contract) | F-DIFF-01, F-TRU-05 |
 | S17 | Retention, legal hold, disposition certificates; crypto-shredding workflow; DSAR search; workflow (maker-checker), walls, break-glass (moved from S16–S17) | F-RM-01..03, F-PRIV-01/02, F-WF-01..03, F-SEC-04/09 |
 | S18 | Pilot bank onboarding on one Wing (Market Risk or Counterparty Credit) | — |
