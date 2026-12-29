@@ -38,7 +38,7 @@ These are never cut:
 1. **Postponed to S15.** Decided by the owner: hosted embedding and the hosted LLM adapter are built here, together, because they share residency, the allowance, secrets and TLS.
 2. **Local stays the default.** Decided by the owner: multilingual-e5-small in-server; Phi-4-mini / Granite 2B for Tier 3. S15 ships no hosted model, no endpoint and no key.
 3. **`external` in production only with the signed allowance.** Decided by the owner. `bank-cloud` needs no allowance but needs the card, the approval and the policy.
-4. **Queries leave when a hosted embedding model is in use.** A query must be embedded by the model the passages were embedded with. The caller's way out is `meaning=false`. Default: accepted, and the `search.model.set` approval screen says so in one sentence. The owner should accept this in words (design decision 2, still open).
+4. **Queries leave when a hosted embedding model is in use.** A query must be embedded by the model the passages were embedded with. The caller's way out is `meaning=false`. Owner accepted (2026-12-29), and the `search.model.set` approval screen says so in one sentence. The owner should accept this in words (design decision 2, still open).
 5. **Personal-data Editions.** Default: they follow Tier 3's rule and are embedded by `local` only, as ENVELOPE Editions are. The design named ENVELOPE alone; this tightens it so one rule covers both doors.
 6. **The hosted LLM protocol.** Default: the Anthropic Messages API as a new adapter (S10 deferred it by name), and the existing OpenAI-compatible adapter hardened to the same connection rules, so Azure OpenAI and bank gateways are covered by one and the native cloud API by the other.
 7. **What the hosted LLM may do.** Default: Tier 3 extraction (`EXTRACT`) only. Answers (`ANSWER`) stay local, as S14 decided.
@@ -220,9 +220,7 @@ The owner pre-approved decisions that Fable agrees with. Only ruling 7 still nee
 4. **Limits measured at 384 are restated in LIMITS per size, and the S13 and S14 contracts stay as written.** The exact bound is 80,000 × 384 / N. A model over 384 is approved only up to the size the bench measured.
 5. **The Lens shelf bitmap is not in S15.** It is deferred with no sprint until the S14 canvas bench misses its target on SQL. If it does, it goes into the Diff and Ripple sprint's contract. **For the lead:** when S14 is refreshed, "moves to S15" becomes "deferred until the bench asks".
 6. **Schema number.** 0.27.0 is the forecast. The foundation lane takes S14's real closing version and steps one minor from it.
-7. **Queries leave when a hosted embedding model is in use: an owner decision, still open.**
-   - Recommendation: accept. There is no technical way round it short of staying local, the local default is untouched, `meaning=false` keeps one query inside, and the approval screen says it in one sentence.
-   - Until the owner says so in words, the code may be built and tested on the fakes, but `search.model.set` refuses a model that is not `local` in the production profile. The gate checks that refusal.
+7. **Queries leave when a hosted embedding model is in use: decided by the owner (2026-12-29), accepted.** In the owner's words: "If hosted model is configured then there is no restriction." Once a hosted embedding model is configured and in use, every query's text is sent to it, with no further restriction on queries; `meaning=false` stays as the caller's opt-out and the `search.model.set` approval screen says it in one sentence. The production refusal of non-local models in `search.model.set` is dropped; the rules on passages (sealed content and personal-data Editions embedded `local` only, `external` only with a signed allowance) are unchanged.
 
 **The four defaults, confirmed.**
 - **Personal-data Editions are embedded by `local` only** (owner decision 5 above). One rule for Tier 3 and for embedding; it only narrows.
