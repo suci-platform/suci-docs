@@ -72,7 +72,7 @@
 | S11 | Hybrid search (BM25 extension + pgvector + graph expansion, RRF); Iceberg parity through the `suci-lake` parity kit · **done** (gate: design/S11_Gate.md; also built: in-server embedding, Windows portability; carried to S12: GIN-first carved words, inline lex, in-memory 10M rerun with the leakage gate): passages and readers' search copy; search by words (Snowball EN/FR/DE, frozen word statistics set by two people), by meaning (multilingual-e5-small worker, exact or HNSW route chosen from the reader's own scope) and by concept (Tier 1 dictionary, one hop in readable Domain KGs), fused in whole numbers; search off switch, re-index job and shred vacuum; PDF text layer in a capped process; MCP `search_catalog` on the same search; Access Explorer (why, who, what, as of); console `/search` and `/admin/access`; Iceberg parity cases; PostgreSQL image with pg_textsearch. Fable decided (owner's standing OK): one keyword path (GIN + frozen statistics) unless the 10M benchmark misses 200 ms; one embedding model until `search.model.set`; concept lane waits 150 ms. **To do:** leakage v5, benchmark, Fable gate | F-SRCH-01, F-SEC-02 |
 | S12 | Events + change feed; basic model cards and Library Exam harness (for OSFI E-23). Local LLM pinned for Tier 3 (owner asked for small models; Fable chose): Phi-4-mini-instruct 3.8B (MIT, Q4_K_M, about 2.5 GB), fallback Granite 3.3 2B Instruct (Apache-2.0, Q4_K_M, about 1.5 GB); if the Library Exam shows recall or relation accuracy under the Tier 3 floor in EN, FR or DE, Granite 3.3 8B (about 5 GB) alone. Hosted-model adapter postponed by the owner to a later sprint; Tier 3 is local only. **Moved to R3 at the S11 gate:** F-ONT-04 (several ontologies on one document), F-ING-01 (connectors: file shares and S3 in R3, the rest in R4), F-ING-02 (OCR, PDF/A, email) | F-EVT-01, F-AI-04 (basic) |
 
-**R2 gate:** search p95 < 200 ms for a reader of every Library and for carved scopes up to about 30,000 passages, when the search tables and indexes fit in memory (about 30 GB of RAM per 10M passages); shown at 1M in S11, at 10M in memory in S12; Tier 1/2 bit-identical on re-run; leakage 0.
+**R2 gate:** search p95 < 200 ms for a reader of every Library and for carved scopes up to about 30,000 passages, when the search tables and indexes fit in memory (about 30 GB of RAM per 10M passages); shown at 1M in S11 and gated at 1M in S12 (the 10M figures are stated limits in LIMITS; the 10M in-memory rerun moves to R3, when a suitable host exists); Tier 1/2 bit-identical on re-run; leakage 0.
 
 ---
 
@@ -82,11 +82,12 @@
 |---|---|---|
 | S13 | Shelves (static, dynamic, hybrid, Study Table), with rules backfilled when they change; Shelf subgraphs (Tier C) | F-SHELF-01 |
 | S14 | Reading Room screen (shelf list, graph canvas, Librarian chat v1); Time Machine scrubber | F-ROOM-01, F-TRU-01 |
-| S15 | Semantic Diff (text, triples, numbers); Impact Ripple with owner tasks | F-DIFF-01, F-TRU-05 |
-| S15 (added) | Hosted embedding behind the Embedder seam (OpenAI-compatible first), with the hosted LLM adapter; design: design/S12_Hosted_Embedding.md | owner request 2026-12-28 |
-| S16 | Retention, legal hold, disposition certificates; crypto-shredding workflow; DSAR search | F-RM-01..03, F-PRIV-01/02 |
-| S17 | Workflow (maker-checker), attestation campaigns, re-certification; walls, break-glass, access recertification | F-WF-01..03, F-SEC-04/09/10 |
+| S15 | Hosted embedding behind the Embedder seam (OpenAI-compatible first), with the hosted LLM adapter (Anthropic Messages API, EXTRACT only); contract: design/S15_Contract.md | owner request 2026-12-28 |
+| S16 | Semantic Diff (text, triples, numbers); Impact Ripple with owner tasks (moved from S15; own contract) | F-DIFF-01, F-TRU-05 |
+| S17 | Retention, legal hold, disposition certificates; crypto-shredding workflow; DSAR search; workflow (maker-checker), walls, break-glass (moved from S16–S17) | F-RM-01..03, F-PRIV-01/02, F-WF-01..03, F-SEC-04/09 |
 | S18 | Pilot bank onboarding on one Wing (Market Risk or Counterparty Credit) | — |
+
+Attestation campaigns and access recertification (F-SEC-10, part of F-WF) carry into R4 so S18 stays fixed (Fable ruling at the S15 draft).
 
 **R3 gate:** pilot bank live on one Wing; model cards and Library Exam in place for OSFI E-23.
 

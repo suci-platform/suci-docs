@@ -26,9 +26,11 @@ S12 closes Release 2. At the gate (§6) the repositories are tagged `r2`.
 5. GIN-first words for carved scopes (§4a item 1), to R3: carved scopes over about 30,000 passages keep their S11 limits;
 6. the AGE benchmark (§4), already below the line.
 
+**Ruling at the owner's proposal (Fable agrees): the search rerun and its leakage gate run at 1M passages, not 10M.** The 10M quiet-host rerun moves to R3 and is no longer on this cut line or the never-cut list. Reasons and conditions are in §4a items 3, 4 and 6.
+
 (The PDF carry-over is done: PDF text shipped in S11. The hosted-model adapter is out of S12 by the owner's decision: see §5.)
 
-These are never cut: the pull feed, model cards, the Library Exam, the conformance kit and leakage suite against the external store, the 10M rerun with its leakage gate (§4a items 3 to 5), and the R2 gate.
+These are never cut: the pull feed, model cards, the Library Exam, the conformance kit and leakage suite against the external store, the 1M rerun with its leakage gate (§4a items 3 to 5), the 10M figures named in LIMITS as stated limits, and the R2 gate.
 
 ## Owner decisions
 **Decided by the owner (after this contract was first written):**
@@ -198,10 +200,15 @@ Whichever store is chosen:
 The S11 rule holds: no route may rank, count or spend time on a row the reader cannot see. Each route change ships only after its own leakage run (the paired-shift gate at 1M, answers identical in both worlds, the planted-leak control firing).
 1. **GIN-first words for carved scopes.** The Library's `GIN (lang_group, lex)` is read as a bitmap and ANDed with the scope's own rows (the cover's document keys); no per-row `lex` read. Its cost follows the term's matches in the whole Library, so the run must show that it does not follow what is hidden. Measured by hand in S11 on the agent class: 85 ms hot against 16.4 s.
 2. **Inline `lex` for matching.** A stripped `tsvector` without positions, stored inline; the full `lex` is read only for the passages being scored. Its own leakage run.
-3. **10M rerun on a quiet host where the search set fits in memory** (about 30 GB per 10M passages, SIZING), with plans recorded (`--profile`), the load noted per cell, and the query embedding (in-server), Card lookup, concept lane and audit line inside the timed path.
-4. **The leakage gate at 10M** on that host. If two copies of the database do not fit, the gate stands at 1M and the report says why.
+3. **Rerun at 1M passages** (ruling above; it was a 10M rerun on a quiet host).
+   - *Reason:* this machine is shared and has never been quiet; a 10M database is about 67 GB a copy; the gate needs two copies; a 10M run on a loaded, cold machine would measure the machine again, as the S11 run did.
+   - What the rerun still carries, unchanged: plans recorded (`--profile`), the load noted per cell, 8 concurrent searches, and the query embedding (in-server), Card lookup, concept lane and audit line inside the timed path.
+   - It covers every class the gate names: the reader of every Library, carved scopes up to about 30,000 passages, a carved scope over 30,000, and one over 400,000 (meaning only). The refusal over 2,000,000 is shown by a test at the threshold, since 1M cannot reach it.
+   - The search set at 1M (about 3 GB) fits in memory here. The report still records the load, and a run that shared the machine with another build is repeated.
+   - **10M stays in LIMITS as stated limits, with the S11 figures and the words "not shown at 10M":** 0.7–1.1 s shared and cold for one Stack and for the reader of every Library; 6–10 s for the agent class; as-of past the timeout from about 480 documents; 30 GB of RAM per 10M passages as a sum of sizes, not a run that fitted.
+4. **The leakage gate at 1M**, on two copied worlds, for every route a carved reader can reach, GIN-first and inline `lex` included. The gate at 10M is not run in R2; LIMITS says so.
 5. **HNSW recall on real embeddings.** A corpus embedded in-server (about 57 passages/s: 1M passages in about 5 hours), recall@10 against exact search at `ef_search` 200, 400 and 800, counted by ties as in `SearchBenchRecallTest`. The `ef_search` the server uses is set from it.
-6. **As-of cap.** Set from the rerun: the largest number of documents with p95 under 3 s. The S11 cap of 2,000 documents timed out at 10M.
+6. **As-of cap.** Set from the 1M rerun: the largest number of documents with p95 under 3 s at 1M. LIMITS states that the cap is measured at 1M, and gives the 10M figures beside it (80 documents 3.9 s; about 480 and more past the 10 s timeout). An as-of search that runs out of time is refused with one sentence, as today.
 7. **Windows.** The owner tests on Windows; findings are fixed here. Every new script gets its `.cmd` twin and follows `.gitattributes`. The lake release that carries the Windows fixes is taken in the foundation.
 
 ## 5. Carried items
@@ -211,7 +218,7 @@ The S11 rule holds: no route may rank, count or spend time on a row the reader c
 
 ## 6. R2 gate (Fable, last). Tag `r2` on one commit, from a fresh database built from the full schema file.
 1. Leakage v6 (feed, cards, exams, the external store): 0 findings, and the planted-leak control fires.
-2. Search for now at 10M passages, 8 concurrent searches, on a host where the search tables and indexes fit in memory (SIZING), query embedding reported apart:
+2. Search for now at **1M passages**, 8 concurrent searches, the search tables and indexes in memory, query embedding reported apart:
    - p95 under 200 ms for a reader of every Library, and for carved scopes up to about 30,000 passages;
    - beyond that the stated limits, each with its measured figure: the per-passage costs, meaning only over 400,000 passages, refused over 2,000,000;
    - recall@10 at least 0.9 on real embeddings;
@@ -220,6 +227,8 @@ The S11 rule holds: no route may rank, count or spend time on a row the reader c
    - as of: p95 under 3 s up to the cap.
 
    A class that misses is named in LIMITS with its figure; a leakage finding blocks the tag.
+
+   **10M is named in LIMITS, not gated:** its S11 figures (0.7–1.1 s shared and cold; agent class 6–10 s; as-of past the timeout from about 480 documents; unfiltered HNSW recall under 0.9 at `ef_search` 200 on synthetic vectors) stand as stated limits, with "200 ms p95 is shown at 1M only". The tag is blocked if LIMITS, SIZING or the release notes claim more than that.
 3. Tier 1 and Tier 2 bit-identical across two runs and two worker counts.
 4. Feed: no lost event over 1M positions with out-of-order commits; kill-and-resume replay shows duplicates only; a long transaction makes the feed wait and never skip.
 5. Conformance kit and leakage green on PostgreSQL and the external store; its K-S result recorded.
@@ -242,10 +251,10 @@ One script runs these checks and writes the gate report as a signed Library Exam
 | s12-bench | Sonnet; Haiku generators | feed load, store hops |
 | s12-gate (last) | Fable | §6 |
 
-**Order:** foundation → feed ∥ cards ∥ store ∥ search → exam (needs cards) → leakage v6 → bench (the 10M rerun included) → gate.
+**Order:** foundation → feed ∥ cards ∥ store ∥ search → exam (needs cards) → leakage v6 → bench (the 1M rerun included) → gate.
 
 **Risks:**
-- The S11 carries (§4a): a quiet host with about 30 GB free for the search set is needed for the 10M rerun, and this machine has been shared in every run so far.
+- The S11 carries (§4a): R2 is tagged with search speed and the leakage gate shown at 1M only. A bank sizing for 10M reads stated limits, not a measurement. This machine is shared, so even the 1M rerun records its load and is repeated if it was busy.
 - GIN-first words may fail its leakage run; it then does not ship, and the S11 limits stand.
 - The S10 carries the lead confirms in the sprint plan (Lens off, leakage v4 on three nodes, `eraseDerived`, Tier 3 network denial, the Tier 1 golden set).
 - The feed is a new door with time and count channels.
@@ -260,5 +269,6 @@ One script runs these checks and writes the gate report as a signed Library Exam
 - DOMAIN as-of on external stores;
 - Domain KG change events;
 - per-event signatures (a per-subscriber hash chain would reveal hidden events, so completeness cannot be proved to a reader: stated in LIMITS);
+- the 10M rerun on a quiet host where the search set fits in memory, with the leakage gate at 10M and an as-of cap for 10M (R3, when a suitable host exists: about 30 GB of RAM for the search set and room for two 67 GB copies);
 - grounding rate (R3);
 - the exam dashboard and release blocking on quality (R4).
