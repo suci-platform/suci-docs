@@ -280,6 +280,8 @@ The design is [Bundled_LLM.md](Bundled_LLM.md) §2–§4; this section fixes wha
 
 **Not in S13:** the Librarian's `ANSWER` path, its timeout and its passage count on the bundled model (S14, which rewords its decision 1 at its own refresh); code signing for the Windows runtime (before the first Windows pilot); a hard memory cap on the child.
 
+**Rulings during S13 (Fable).** (1) Language hold: a pure-Java detector in suci-dock (function-word profiles, Latin-script check, fail closed) releases a passage with no stated language as English only when confident; a stated language always wins; OutputCheck still gets `und`; `suci.llm.language.detect` on by default (reverses "S13 does not start guessing"). Gate: zero FR/DE test passages released as English, ≥ 95% of the exam corpus released. (2) linux-aarch64 runtime cut to S14 (needs an arm64 host or the owner's yes to host binfmt). (3) The exam re-sit through BundledProvider stays in S13, run alone after the 1M bench; `op` scored straight after if the re-sit's answers equal S12's, else `op` goes to S15.
+
 ## 7. Carried from S12: what S13 takes and what waits
 | Item (source) | Ruling | Where |
 |---|---|---|
