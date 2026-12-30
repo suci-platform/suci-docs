@@ -213,3 +213,110 @@ parameter count of REACH, BOUNDARY, CHANGES and NEXT, and the columns of `tasks`
 Not checked: `WallScopeTest`, `PgWallsTest`, `PgBreakGlassTest` and `WallsWorld` line by line; whether `EpochWorld` has the principals
 `root`, `u0` and `u1` that `WallCacheBoundTest` names; that the parent pom manages the versions of `postgresql` and `HikariCP` for
 `suci-records/pom.xml`.
+
+## s17-records review
+
+Commits `0beca36` and `2eeaa90` on `s17-records`, read against §3 to §5 and §9 of `S17_Contract.md`, its rulings, and L5 to L8, L12 and L13
+above. Read only: nothing was compiled or run. Paths are under `suci-server/java/`; `schema` is `db/suci-schema.sql`, which this lane did not
+change; line numbers are the branch's.
+
+**Verdict: the destroy path is right; the lane is not ready to merge. Five BLOCKING findings. Three need the foundation's schema (B1, B3,
+B5), two are this lane's code (B2, B4).**
+
+### Answers to the points asked
+
+| Point | Answer |
+|---|---|
+| `PgAdminChanges` copied from the walls lane | **Identical.** The file is blob `36e7940` on both `s17-records` and `s17-walls e0e625f`. `suci-records/pom.xml` differs only by the `suci-trust` line, two lines away from the shared hunk: it merges cleanly. |
+| A hold judged inside the destroying transaction | **Yes.** `PgEditionKeys.java:256-268`: key row `FOR UPDATE`, `authorised`, then `card_held` for every card of the key, all before the wipe. Disposition, erasure and a bare `key.shred` share this one path. Two holes beside it: a node moved out of a held subtree (B5) and the Librarian's expiry (B3). |
+| Three different people, every pairing | **Yes for decide, approve, destroy.** Refused three times each: `Seats.check` (`PgDisposition.java:149`), `authorised` (`PgEditionKeys.java:397-403`), the schema's `three_people`. Decider as approver is refused in `DispositionChanges.java:94`. Not compared: whoever files the approval (L2r). |
+| Nothing automatic: the sweep only proposes | **Yes.** `PgRetentionSweep` writes items, tasks, audit lines and HELD/DUE/APPROVED moves; it calls nothing that destroys. A DESTROY schedule still makes only an item. |
+| Certificates: no title, hash or reason; verify offline | **Yes.** The body (`CertificateBody.java:34-83`) holds only what §5 lists; the decision's sentence stays sealed on the item. `PgCertificates.check` (`:92`) needs no store. The hash rule is too wide (B1). The verify command is not built (ruling 8). |
+| DESTROYED and the certificate only after the shred | **Yes.** Both are written in `Finish` (`PgDisposition.java:164-175`), after the wipe and the clearing, in the same transaction; the schema refuses either before `cards_shredded`. |
+| The single 404 | **No** (B2). Every door answers a missing thing and a forbidden one alike, but six doors validate before they check the right, so a caller without it hears 400. |
+| Audit outcomes | **ALLOWED, DENIED or FAILED only.** The `kind` detail is a code (`decide.DESTROY`, `due`, `key.gone`), never a title, a reason or a hash. |
+| One-sentence errors | **Yes**, every sentence read. `RecordsStore.refusal` (`:124`) turns a schema refusal into one sentence. |
+
+### BLOCKING
+
+- **B1. `schema:3334-3335`, `suci-records/.../certificates/CertificateBody.java:26`, `:114`.** The "no string of 43 base64 characters or 32
+  hex digits" rule also covers the Call Number and the three people. A Volume named `cn=ICAAP_2026_Internal_Capital_Adequacy_Assessment`
+  (46 characters with no space) or a principal whose id is a pairwise OIDC subject (43 base64 or 64 hex characters) is refused. The item is
+  then decided, approved and FAILED for ever: that Edition can never be destroyed.
+  *Fix (foundation, second fix pass):* `certificate_body_ok` skips `callNumber`, `decidedBy`, `approvedBy` and `destroyedBy`;
+  `destruction_certificates_check` already pins the Call Number to the card and now also requires each of the three to be a `principals`
+  row. `CertificateBody.write` mirrors it. `PgRetention.java:204-207` refuses a hash-like citation when the schedule is proposed, not years
+  later at the destruction.
+- **B2. `suci-records/.../retention/PgRetention.java:84-87`, `:54-55`; `holds/PgMatters.java:62-66`; `disposition/PgDisposition.java:77-80`;
+  `suci-app/.../records/HoldsController.java:73-79`, `:122`.** The value is validated before the right is checked, so a caller without the
+  right hears 400 where §9 says the 404 of a missing thing. `RecordsServerTest.java:183` shows it and will fail: `ACCOUNT_CLOSED` is not an
+  IRI, so the reader gets 400, not 404.
+  *Fix:* check the right first (inside `act`), then validate; in the two controllers call the store before refusing a null body. Make the
+  test's concept an IRI and add one malformed body per door for the reader.
+- **B3. `schema:2325-2328` (`librarian_expire`).** §3 says a hold stops the expiry of the Librarian's sealed text for answers that used a
+  held Edition. The function never asks.
+  *Fix (foundation):* skip an answer when any Edition it used has a row in `card_holds`; the records lane adds the test (held, not expired;
+  released, expired).
+- **B4. `suci-records/.../holds/PgMatters.java:89-90`, `:108-109`.** A matter opened after a destruction must say in its own audit line that
+  the Edition was already gone (§3; §10's 50-times race reads that line). The line says only ALLOWED.
+  *Fix:* count the covered cards that have a SHREDDED event and write the audit `kind` as `already-destroyed` when there are any (a count,
+  no card id).
+- **B5 (was L6). `schema:3198`.** A NODE scope follows the live path, so moving a Volume out of a held node lifts the hold with
+  `directory.manage` alone, and takes no hold lock, so it can race a destruction. One person undoes what `matter.release` needs two for.
+  *Fix (foundation, with the walls lane's L1w, the same shape):* a `BEFORE UPDATE` trigger on `library_nodes` when `ltree_path` changes takes
+  the hold lock exclusively and refuses a move whose old path is under an OPEN matter's NODE scope and whose new path is not, with
+  "Refused: under legal hold."
+
+### LATER (each names its owner)
+
+- **L1r. Records lane: `PgDisposition.java:122`, `:153`.** The newest-Edition check runs before the destroying transaction. *Fix:* repeat
+  `newestOfLive` inside `Finish` (`:165`), after the key lock.
+- **L2r. Records lane: `PgDisposition.java:113`.** Any holder of `disposition.decide` may file the approval, and that person may then be
+  the destroyer. Three people still decided, approved and destroyed, so nothing is breached. *Fix:* only the decider files it
+  (`samePerson(it.decidedBy(), actor)`).
+- **L3r. Records lane: `retention/PgRetentionSweep.java:106`, `:148-149`, `:116`.** The sweep calls `card_held`, so it keeps the shared hold
+  lock for a batch of 500 and a matter being opened can hear "A destruction is finishing". HELD on an item is a label, not a judgement.
+  *Fix:* `EXISTS (SELECT 1 FROM card_holds(…))`. Also re-hold by open items, not by the Editions a schedule still rules.
+- **L4r. Records lane and LIMITS: `PgDisposition.java:150`, `:186-188`.** An Edition with protection NONE can never be disposed, and an item
+  whose key another change destroyed stays FAILED (`key.gone`) for ever. *Fix:* state the first in LIMITS; the sweep makes no item for a
+  keyless Edition.
+- **L5r. Records lane: `PgDisposition.java:203`, `:215`, `:224`.** Items are read only with a role over the whole installation, so an
+  officer scoped to one Library decides items they cannot list. *Fix:* list the items of the Volumes the role covers.
+- **L6r. Records lane: `suci-app/.../records/RetentionController.java:102-103`, `:125-126`; `retention/DueDates.java:54`.** A missing body
+  can be a `NullPointerException`; a period with a huge number throws `DateTimeParseException`. Both are 500. *Fix:* 400, one sentence.
+- **L7r. Foundation, then records lane: `holds/HoldEvents.java:20-26`.** The rule of `card_holds` is written a second time in Java.
+  *Fix:* a schema function `matter_cards(matter)` that both use, added with L7.
+- **L8r. Records lane, same merge: LIMITS and CONFIGURATION.** Owed lines: L12 (opening a matter waits at most 10 seconds), the record
+  class is the submitter's metadata, the newest Edition goes last, a custodian's group-owned Volumes are not held, and
+  `suci.retention.sweep-first-seconds` (`RetentionSweepJob.java:38`).
+
+### Rulings
+
+1. **The newest Edition (the builder's first schema need): accepted as built, no schema change.** Nothing writes `volume_windows`, so a
+   Volume cannot be withdrawn in S17. §4 is amended: the newest readable Edition is destroyed only when no older readable Edition remains.
+   A Volume is destroyed oldest first, its newest last. This also covers an expired newest Edition, which would otherwise bring the older
+   one back.
+2. **`recordClass` from the card's metadata: accepted for R3, from `collected_meta` only.** Drop the `extracted_meta` fallback
+   (`Schedules.java:28`): nothing writes it today, and a class a model reads out of the text must not choose a schedule. No schema change.
+   A wrong class only changes when an item appears; three people still decide.
+3. **L8: no column.** S17 has no door that narrows a scope, and none is to be built. A scope is never removed: open the narrower matter,
+   then release the wide one, which takes two people. The foundation corrects the comment at `schema:3128`.
+4. **The 43-character rule: the schema changes** (B1). The rule stays for every other string.
+5. **A bare `key.shred` with three people and no certificate: accepted, as a store path with no door.** No handler of kind `key.shred`
+   exists, so the API cannot make one. None is to be added: disposition and erasure are the only doors, each with a certificate.
+6. **`disposition.approve` is approved with `retention.manage` at the Volume; a retention event is recorded at once by one person:**
+   both accepted. An event can only make an item appear.
+7. **An approved item that a hold stopped returns to APPROVED when the matter is released** (`PgRetentionSweep.java:150`): accepted. A
+   hold pauses an approval and does not undo it; the destruction judges the hold again.
+8. **Undone items.** *`suci-admin certificate verify`:* owed by the records lane before S17 closes. It must take the trusted signing key
+   id from the operator and compare it with `keyIdOf` of the public halves, because those halves arrive with the certificate
+   (`PgCertificates.java:92-98`). *L6:* now B5. *L7:* foundation, second fix pass: compare `acquired_by` through `people_behind`
+   (`schema:3199`). *L8:* ruling 3.
+
+### Compile
+
+No certain compile error found by reading. Checked: both `destroy` overloads and all 23 test call sites (each field is a `PgEditionKeys`
+and has a `DataSource`), the effectively-final locals captured by lambdas, the exhaustive pattern switches over `MatterScope`, the 13
+arguments of `Certificate`, the `SigningKey`, `Cluster`, `LocalMasterKeys`, `ErrorCode` and `ChangeHandler` signatures, the 17 columns the
+sweep reads, and the parameter counts of every statement. Expected to fail when run: `RecordsServerTest.java:183` (B2). Not checked:
+`LifecycleWorld`'s inserts against every trigger of `catalog_cards` and the erasure tables.
