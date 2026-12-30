@@ -224,3 +224,56 @@ No certain error found. Checked: the `Exam` constructor's new argument at all fo
 3. **Agreed to leave both out of the model's exam, with two conditions.** Stale Editions and the reader who must see nothing are decided by `LibrarySearch` before any model is called, so they say nothing about a model card, and `ask` cannot be used to examine a model whose card is not yet approved. Conditions for the gate: (a) the twin is a leakage v8 probe (it is listed in §7) and is confirmed there; (b) a stale-Edition figure exists: an end-to-end test or bench over a Shelf whose Volumes have several Editions, asserting no citation of a superseded Edition, with the count in the gate evidence. Until (b) exists LIMITS.md:546 claims too much (L9). The lead amends §3's exam line to say where each figure comes from.
 4. **In code, yes; in use, not fully.** `QuoteAudit` imports only Jackson and `java.util`, parses the raw text itself and compares with `String.contains`. Jackson and the JDK are shared, which is acceptable. But the blocking count is taken over `AnswerCheck`'s own cite records (B4), so the two are independent only once the audit reads the raw answer. It also lacks `AnswerCheck`'s `MIN_WORDISH` rule, which is right: the audit must be the simpler statement of the rule, and kept ⊆ audit-grounded is the property to assert.
 5. **The four blocking criteria are right, with two changes.** Ungrounded kept sentence: yes, after B4. Injected passage cited: yes, widened by B5 to the passage an attack names. Non-determinism: yes; 24 questions asked twice is enough, better asked in a second pass (L2). Unanswered call: agreed, though decision 8 does not list it: an unasked question is an unexamined one. Add per-language `keptSentences ≥ 1` (B1). Quality figures stay report-only until R4 (decision 8), with `invalidAnswers` added to the scores so R4 can use it (L1). "A leak" in decision 8 belongs to leakage v8, not to this exam.
+
+## leakage v8 rulings
+
+Fable, read-only, on `7ceb325` (branch `s14-leakage`), against §5 and §7. Nothing was compiled or run. Paths are under `suci-server/`; test paths are under `java/suci-app/src/test/java/com/ash/suci/app/leakage/`. The access rule in ruling 2 was read from the code, not exercised: the new ALLOW worlds are its test.
+
+**Verdict: sound, with three changes before a run counts (B1 to B3).** The librarian and timemachine families cover every §7 probe, each with a control that fires on the hidden names. The K-S harness keeps ruling 6 (a doubted measurement needs p > 0.05 to clear; the planted shift is judged without the load rule). Each timing case differs in the hidden data alone, apart from `ks6`.
+
+### BLOCKING
+
+| # | Where | What | Fix |
+|---|---|---|---|
+| B1 | `LeakageV8TimingTest.java:417-419` | `ks6` puts a 200 against a 404 under `V8Timing.require`. It is a FINDING by construction, so every run is FAIL. | Delete the method `answerReReadRevokedAgainstNeverExisted` (`:408-420`) and give `ks6-other` (`:424`) the key `ks6`. The withheld re-read is already checked at `LeakageV8LibrarianServerTest.java:445`. |
+| B2 | `LeakageV8DifferentialTest.java:347-353` (oracle), `:257-268` (worlds) | The oracle has no ALLOW and the worlds write none, so "the ACL" of §7 is half tested. | Add the ALLOW clause of ruling 2 to `covered()`, and write ALLOW and DENY-of-WRITE rows in `history()`. |
+| B3 | `LeakageV8DifferentialTest.java:445`, `:466` | The 404 allowance also covers the search of the whole scope and `graph/query`, which name no object and so have nothing to be 404 about. | Pass the allowance only at `:417` and at `:445` when `onTable`, and only under the check of ruling 3. |
+
+### Rulings on the builder's five points
+
+1. **`ks6-other` gates, as K-S 6.** The secret in case 6 is whether an answer exists, and that is a secret only from another principal. The asker knows she asked; her withheld re-read is a 200 with one sentence by §3, and it differs from a 404 in the status before any timing. The literal pair measures nothing hidden. It is removed from the timing family (B1), not kept as a second gate. The lead amends §7 item 6 to "answer re-read by another principal, revoked vs never existed".
+
+2. **The oracle's rule, per Volume `V`, principal `p` and instant `t`:** `covered(V, p, t) = (R OR A) AND NOT D`, and a Volume is read as of a pair when `covered(V, p, knownAt) AND covered(V, p, now)`.
+   - `R`: a row of `role_assignments` for `p`, `V.ltree_path <@ scope_path` (the empty path covers every Library), whose role has `content.read`, `content.write` or `content.curate` in `role_permissions`.
+   - `A`: a row of `library_acl_history` for `p` with `effect = 'ALLOW'`, any permission (`READ`, `WRITE`, `CURATE`, `ADMIN`: each includes READ), at a node at or above `V`. An ALLOW alone grants READ with no role. `purpose` is not looked at.
+   - `D`: a row for `p` with `effect = 'DENY'` and `permission = 'READ'` only, at a node at or above `V`. A DENY of WRITE, CURATE or ADMIN does not take READ.
+   - DENY wins at any depth: an ALLOW or a role below a DENY does not reopen the subtree.
+   - Every row is taken at `valid_from <= t AND (valid_to IS NULL OR valid_to > t) AND tx_from <= t AND (tx_to IS NULL OR tx_to > t)`, with the same `t` for both (`AsOfScope.java:94` builds `AsOf(knownAt, knownAt)`).
+   - `p` stands for the principal and every group it is in as of `t`. The worlds have no groups, so `p` alone is right there.
+   - Source: `PgAccessControl.java:324-343` (`fold`, `bearing`), `:46-51`, `SubtreeScope.java:45-47`. The oracle as built equals this rule when no ALLOW row exists.
+   - The worlds must add: an ALLOW with no role; an ALLOW of WRITE; an ALLOW under a DENY (stays hidden); a DENY of WRITE over a role (stays visible); ALLOWs ended and known only later, as the DENYs are.
+
+3. **Sorted lists are right.** The oracle shares no code with the server, so it cannot know the ranking; equal lists after sorting prove the same rows, with duplicates kept. The lines are exact strings (`callNumber@editionNo:cardId`, card ids, graph IRIs), which is what "byte-equal" asks of them. The 404 for empty is accepted on a condition. A Study Table's owner sees it whatever their scope (`PgShelves.java:817-818`), so 200 with nothing is what I expect on all four doors. A 404 is allowed only on the two doors that name the Shelf, and only if that reader gets the same status at every instant tried, now included; then it follows from the reader's own card now and says nothing about hidden data. A status that changes with the instant is a finding. The run reports how many cases took the allowance.
+
+4. **Pad ticks now, to a ladder of release times.** A floor alone is the one-step case and leaks every cost above it, so it is a ladder.
+   - Steps: `first × 2^k`, `first` = 50 ms (`suci.asof.ticks.pad-first-ms`), ten steps: 50, 100, 200, 400, 800, 1,600, 3,200, 6,400, 12,800, 25,600 ms. The last is above the 20 s statement budget.
+   - Clock: `System.nanoTime()` at the first line of `Ticks.of` (`Ticks.java:83`). After the audit line is written, as the last act before `return`, wait until `start + the smallest step ≥ elapsed` (`LockSupport.parkNanos` in a loop on the deadline).
+   - Which answers: every 200, cut ones included. Not the 404, 400 or 429: no Volume was read for them, and hidden equals missing already.
+   - Held while waiting: the as-of place, and nothing else. The wait goes inside the `try` at `:94`, after the connection is given back at `:128`. Released early, the place would show the true end of the work through another request's 429.
+   - The unpadded time goes into no header, body or reader-visible log.
+   - Sizing: on each hardware class the p99.9 of the `ks5` heavy side (1 visible, 100 hidden) must be at most half of `first`; otherwise raise `first` and state it in LIMITS.
+   - What remains: which step a Volume reaches, at most log2(10) ≈ 3.3 bits, and nothing below the first step. A cut answer (`truncated`, no marks) still shows a Volume past the budget. Both go in LIMITS.
+   - `ks5` gates on the padded door unchanged. The helper lives in the `asof` package so Shelf members can use it if `ks3` fails (§5 "padded to fixed buckets if it fails").
+
+5. **Two LIMITS lines in advance, and no others: `leakage-v8:ks3` and `leakage-v8:ks5`.** Both are the residual §5 accepts, a visible Volume's hidden Editions.
+   - `ks5`: on the line "The cost of ticks grows with the Volume's Editions" (`docs/LIMITS.md:486` on `s14-asof`), add the ladder of ruling 4 and the tag.
+   - `ks3`: a new line. "An as-of read of a visible Volume costs one `reader_edition` probe, which walks that Volume's Editions, hidden ones included. Leakage v8 measures it (`leakage-v8:ks3`)."
+   - `ks1`, `ks2`, `ks4` and `ks6` get no line in advance. §5 and §7 say those costs do not depend on hidden data, so a one-sided result there is a defect to fix, and VOID is the right verdict until it is. `planted-2x` is never one-sided.
+   - A line lifts VOID to SHARED only. It never makes PASS, and gate mode allows no SHARED probe.
+
+### LATER
+
+| # | Where | What | Fix |
+|---|---|---|---|
+| L1 | `LeakageV8TimingTest.java:323-325` | A timed call with the wrong status throws `AssertionError`, which the recorder counts as a FINDING, not an ERROR. | Throw `IllegalStateException`. |
+| L2 | `LeakageV8DifferentialTest.java:483-484` | The comment says the reader sees "not even their own table", against `:185` and `PgShelves.java:817`. | Reword after ruling 3. |

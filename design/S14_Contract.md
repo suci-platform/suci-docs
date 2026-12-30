@@ -216,7 +216,7 @@ These are never cut:
 3. an as-of member read at an instant with hidden-only Editions vs none;
 4. shelf-scoped `expand`, hidden-heavy vs empty;
 5. ticks, with hidden Editions vs without;
-6. answer re-read, revoked vs never existed.
+6. answer re-read by another principal, revoked vs never existed (both 404; Fable ruling, leakage v8).
 
 **Evidence for done.**
 - Differential: 5,000 random worlds and instants; as-of members, search hits and graph rows are byte-equal to a direct SQL oracle built from `reader_edition`, both scopes and the ACL.
