@@ -453,3 +453,84 @@ insert included; the bean names and types `PrivacyConfiguration` asks for; `Anal
 query matches how `PgChunks.vector` writes terms and positions. Expected to fail when run: nothing found; `PrivacyServerTest` will pass
 and should not (B3p). Not checked: `PrivacyWorld`'s inserts against every trigger; whether `PgAdminChanges` marks a change approved before
 `apply`, which `dsar_cases_check` and `records_change_check` need (the records lane relies on the same order).
+
+## s17-workflow review
+
+Commit `3c0bf9c` on `s17-workflow` (based on `s17-privacy 60fc8be`), read against §7 and §9 of `S17_Contract.md`, ruling 9 and the
+sections above. Read only: nothing was compiled or run. Paths are under `suci-server/java/`; `schema` is `db/suci-schema.sql`, which this
+commit did not change; line numbers are the commit's.
+
+**Verdict: the publish path is right. No BLOCKING finding and no certain compile error. Ready for its first compile and the affected
+tests; L1w to L3w and the LIMITS lines (L8w) go in before the merge, the rest can follow.**
+
+### Answers to the points asked
+
+| Point | Answer |
+|---|---|
+| Where the REVIEW gate sits | **At the graph step, before anything it writes** (`suci-app/.../dock/DockService.java:324-330`). The step order is resolve, extract, extract2, facts, validate, graph, route, index, publish (`:59`), and graph is queued only by a passed validate or by a curator's REVALIDATED or RELEASED (`PgHoldShelf.java:133`), so the gate is after SHACL or its resolution. An unwired gate throws and the step is retried, never passed by. |
+| Nothing derived before approval | **Yes for the graph, the routes, the index and the vectors.** Route and index are queued only by a finished graph step; `EmbedJob` and the other jobs only by publish (`DockService.java:394`). **Not for extractions and facts:** extract, extract2 and `FactsStep` run before validate, as they do for a SHACL hold. They stay hidden by the publication rule and are shredded with the Edition. Accepted; the comments that say "anything derived" are wrong (L4w). |
+| The hold and the run are one transaction | **Yes.** `PgDock.holdForReview` (`:452-488`) closes the claimed work, writes the hold, HELD, QUARANTINED, and the run, first task and audit line together. A lost claim writes nothing. |
+| The release | **Yes.** The last approval resolves the hold RELEASED and queues graph in the approval's transaction (`PgWorkflows.java:254-258`, `PgHoldShelf.java:108-125`); the gate then sees APPROVED and lets it through; publish finds the open quarantine and writes RELEASED, crediting the last approver (`PgDock.java:355-380`). A SHACL hold released by a curator and then reviewed gives two hold rows and two quarantines; `released` ends the newest. Correct. |
+| REVIEW never released or revalidated by hand | **Yes, twice.** The controller refuses both with 409 and a DENIED line (`HoldShelfController.java:124`, `:189-191`, `:254-259`); the store refuses any resolution of a REVIEW hold but WITHDRAWN (`PgHoldShelf.java:152-154`). A withdrawal ends the run and dismisses its tasks in the same transaction (`PgWorkflows.java:222-231`). |
+| Maker-checker | **Yes.** The binding is an `admin_changes` kind with the definition's steps in its description, so the approver sees what they bind (`WorkflowChanges.java:59-61`). In a run the author decides nothing, an agent and its sponsor are one, nobody approves two steps, only a person approves: in Java (`PgWorkflows.java:239`, `:294`) and again in the schema (`schema:3824-3839`). Hold, then run, is the lock order of both the decision and the withdrawal. |
+| A hidden thing gives 404; the right before validation | **Yes in the store**: `define` (`:82`), `proposeBinding` (`:132`), `bound` (`:160`), `decidable` (`:283`), `run`, `note`. An agent gets the missing review. One soft spot in the controller (L3w). |
+| Audit outcomes | **ALLOWED, DENIED or FAILED only**, through `RecordsStore.act`; the detail is a code (`define`, `propose`, `start`, `approve`, `release`, `reject`, `withdraw`). The rejection's sentence is sealed and never audited. |
+| `/api/v1/tasks` | **Yes.** S17 kinds are read by `PgRecordTasks`: a person only, a document's task only while they read it now (walls included), a review step only for a holder of the step's permission who is neither author nor approver (`:116-123`). Agents get none. A hidden one is the ripple's own 404; closing a visible one is 409 (`RippleController.java:131-137`). The two lists are each cut to the limit, then merged newest first: correct. |
+
+### BLOCKING
+
+None.
+
+### LATER (each names its owner)
+
+- **L1w. Workflow lane, before the merge: `suci-records/.../workflow/WorkflowChanges.java:79-80`.** The old binding is closed at
+  `clock_timestamp()` and the new one starts at `now()`, which is earlier, so for an instant both are in force and the as-of read
+  (`PgWorkflows.java:198-203`) picks either. *Fix:* close with `tx_to = now()`.
+- **L2w. Workflow lane, before the merge: `PgWorkflows.java:188-208`.** What is owed is read in one transaction and the hold written in
+  another. The work claim makes this safe today (a second claimant loses its claim). *Fix:* read the run and the binding inside the
+  `Results` of `dock.holdForReview`, on its connection, so it does not rest on the claim.
+- **L3w. Workflow lane, before the merge: `suci-app/.../workflow/WorkflowsController.java:74-82`.** The right is checked with
+  `definitions`, which also admits `audit.read`, so an auditor without `workflow.manage` hears 400 for a malformed step and 404 for a good
+  one. *Fix:* pass the raw steps to `define` and build `WorkflowStep` after its `manages` check.
+- **L4w. Workflow lane: `PgWorkflows.java:33-34`, `dock/ReviewGate.java:8`, `PgDock.java:447`, `DockService.java:116`.** "Before it writes
+  anything derived" is not true of extractions and facts. *Fix:* say "before the graph, the routes, the index and the vectors".
+- **L5w. Workflow lane: `PgWorkflows.java:269-272`.** A rejection tells the author nothing: the acquisition stays HELD with no event.
+  *Fix:* one Dock progress event `{"step":"review","state":"REJECTED"}` in `reject` (a code, never the sentence); the same on approval of a
+  step. `PgHoldShelf.java:99` also names the step `validate` when a REVIEW hold is withdrawn; name it `review`.
+- **L6w. Workflow lane, R3 final test: `PgRecordTasks.java:68-72`.** The list reads every S17 task of a state and asks several questions
+  per row. *Fix:* narrow in SQL to the reader's assignee, groups and held permissions, and stop at the limit.
+- **L7w. s17-console: `HoldShelfController.java:271-281`, `WorkflowsController.java:112`.** A REVIEW hold's view does not name its run and
+  there is no list of runs, so the only way to a run is a task's `subjectId`. *Fix:* `runId` in the hold view for those who see the run;
+  `GET /api/v1/workflows/runs?state=` filtered by `sees`.
+- **L8w. Workflow lane, same merge: LIMITS and CONFIGURATION** (the commit touches neither). Owed lines: review is owed by the binding in
+  force when the Edition was committed (ruling 1); extractions and facts exist before approval; a rejected Edition stays held until a
+  curator withdraws it; a binding is replaced, never removed (ruling 4); step permissions count through roles only (ruling 2).
+
+### Rulings on the builder's choices
+
+1. **The binding is read as of the Edition's `committed_at`: accepted.** §7 says "acquired under a node with a binding", and the answer
+   must not depend on how long the Dock took. So an Edition committed before a binding was approved is not reviewed, even when a curator
+   releases it from a SHACL hold afterwards. One narrow gap is accepted and stated: a binding's `tx_from` is its approval's start, so an
+   Edition committed and gated while that approval was still committing is not reviewed.
+2. **A step's permission is checked through roles, plus READ now, walls included: accepted.** A reviewer must be able to read what they
+   approve, and a wall takes that away like every other door. A grant by ACL does not make a reviewer. A crossing does let its holder
+   review; it was approved by a second person and ends at read time.
+3. **A definition may name any permission of the schema: accepted.** The guard is the binding, not the definition: it takes two people and
+   its description shows the steps. A definition is bound by id, so a later version of a code never changes a node already bound. One
+   person with `workflow.manage` anywhere may define; that is harmless for the same reason.
+4. **No unbind kind: accepted for S17.** Removing a review loosens, so it would need its own maker-checker kind, and cut line 6 keeps this
+   lane small. A wrong binding is replaced by another definition. `workflow.unbind` (two people, closes the row) is owed in R4.
+
+### Compile
+
+No certain compile error found by reading. Checked: `PgDock.holdForReview` (`bind`, `exec`, `json`, `event`, `LostClaim`, `Results`, both
+`return null`); `PgHoldShelf` (the two `withdrawn` overloads, `approvedByWorkflow` against `SELECT`, `holds` and package-private
+`PgDock.exec`, `event`, `enqueue`); `DockService` (`yield true` inside the switch expression, `ReviewGate` against
+`PgWorkflows::holdForReview`); `HoldShelfController` (`h` and `who` are effectively final in the withdrawal lambda, `ErrorCode.CONFLICT`
+exists); `RippleController` (the caught `SuciException` thrown again from a lambda, `Reader.principal()` and `agent()`, `createdAt` is a
+string in both views); `PgWorkflows` against the `Workflows` interface, the six records, `RecordsVocabulary`, `Payload.of`,
+`PgAdminChanges.propose(Connection, …)` and `Refusal.status()`; `WorkflowChanges` against `ChangeHandler`; every statement's parameter
+count and the 11 and 16 columns the two readers take; module dependencies (`suci-records` on `suci-persistence`, `suci-app` on both); the
+beans `WorkflowConfiguration` asks for. `DockService`, `HoldShelfController` and `RippleController` are built only by Spring, so no test
+constructor breaks. Not checked: `WorkflowWorld`'s inserts against every trigger, and whether any test starts the Dock without
+`WorkflowConfiguration` (its graph step would then retry for ever).
