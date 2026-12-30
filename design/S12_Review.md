@@ -57,3 +57,12 @@ After the tag, owed:
 6. `split-verify.sh` should keep its surefire XML (or a per-class skip list with reasons) for a gate run, so the next gate can read the skips, not infer them. Not a blocker.
 
 If condition 1, 2 or 3 fails, this verdict is FAIL for that item until it is fixed and the gate is run again on the new commit.
+
+### Gate run of 2026-12-30 on `728f9b8` and rulings (Fable)
+`r2-gate.sh` gave FAILED: items 1, 3, 4 PASS; 2b–2g PASS (`SearchGateServerTest` 2/2 run); 2a NOT_RUN; 5, 6, 7 FAIL. Conditions 2 and 3 are met. Rulings:
+- **2a is not a bench.** The signed `search-scenarios` report is required; it is never "deferred". The same report serves e5's card; gliner needs a signed PASSED `t2-entities` report.
+- **Item 5:** the 132 skips of `ScopedReaderConformanceTest` ("this store gives no Shelf scope") are allowed by name, message and count, given the same cases ran unskipped on PostgreSQL, the plugin and Fuseki in the same run. Any other skip blocks. Rules `r2-gate/4`.
+- **Item 6:** covers the models of `models.lock`. `phi-4-mini-instruct-q4km` (S13/S14) is not in Release 2: the gate records it as held and proves the model gate refuses it; its card and `librarian-v1` exam are owed at R3. LIMITS says so, "in production".
+- **Item 7:** the full verify of `728f9b8` (2,624 tests, 0 failures) is accepted through `--maven-verify` for a tag commit that differs by gate-only files, with affected tests run on the delta. The leftover database `suci_leakv9h_64d80dfe35d0` and four `suci-worm-*` buckets must be removed first.
+- **Tag:** `r2` goes on the tip of `r2-gate-fix` (728f9b8 plus the gate-only fixes) once `r2-gate.sh` writes PASSED there, then the branch merges into main. Not on `6187cdd`.
+- **Owed at R3, added:** phi card with a PASSED `librarian-v1`; `card.md` of phi agrees with its JSON card on Tier 3.
