@@ -277,3 +277,40 @@ Fable, read-only, on `7ceb325` (branch `s14-leakage`), against §5 and §7. Noth
 |---|---|---|---|
 | L1 | `LeakageV8TimingTest.java:323-325` | A timed call with the wrong status throws `AssertionError`, which the recorder counts as a FINDING, not an ERROR. | Throw `IllegalStateException`. |
 | L2 | `LeakageV8DifferentialTest.java:483-484` | The comment says the reader sees "not even their own table", against `:185` and `PgShelves.java:817`. | Reword after ruling 3. |
+
+## s14-batch graph door ruling
+
+Fable, 2026-12-30. Read only: nothing was compiled or run. Worktree `s14-batch` at `b3bfc10`; paths are under `java/suci-app/src/main/java/com/ash/suci/app/`.
+
+**Ruling 1: the door is wrong, the tests stand.** `TimeMachineServerTest.theSupersededEditionShowsAsOfItsTimeAndNotNow` and `aReaderGrantedSinceDoesNotReadThePast:237` (B4 of the as-of review above) are kept as written.
+
+- *Cause.* `graph/GraphQueries.java:322-323` (`node`) and `:613-614` (`explorerNodeThere`, used by `neighbourhood` and `expand`) call a node "there" when any quad in the reader's scope has it as subject **or object**. Pol@2's graph, which the reader may read, holds `<Pol@2> prov:wasRevisionOf <Pol@1>` (`suci-dock/.../graph/EditionProvenance.java:51`), so Pol@1 is "there" by being named.
+- *Why it is a defect and not a matter of taste.* An Edition IRI is the name of a graph. §5 and the review's leak line ("naming a withdrawn Edition's graph reads nothing") promise that an Edition the reader cannot read at the pair asked answers as a missing one on every door. A 200 for the superseded @1 against a 404 for a ghost breaks that parity, and it would do the same for a quarantined or walled predecessor. The triple tells little here (Edition number 2 already says there was a 1), but the rule must not depend on how little a case tells.
+
+**The fix (one rule, both probes).** For an IRI in the Edition namespace (`iri.value().startsWith("urn:dn:")`, the test `OutboxBodies.java:87` already uses), a node is there only if **its own graph** is in the reader's scope:
+
+```java
+// an Edition's IRI names its graph: it is there when that graph is read at this pair, never because another graph names it
+QueryPlan probe = iri.value().startsWith("urn:dn:")
+        ? new QueryPlan.Pattern(self, x, p1, y)                       // graph = the Edition itself; y is a fourth Expr.Var
+        : new QueryPlan.Union(new QueryPlan.Pattern(g, self, p1, x), new QueryPlan.Pattern(g, x, p1, self));
+there = scope != null && stores.reader().ask(probe, scope, limits);
+```
+
+Put it in one private method (`nodeProbe(Term.Iri)`) and call it from both places, so the three doors cannot drift apart again. A hidden Edition and a missing one run the same single-pattern ask and get the same sentence, `there is no node <iri>`; the out-of-time answer is unchanged. Other IRIs keep the union.
+
+**The triple is kept, as a bare IRI.** `prov:wasRevisionOf <Pol@1>` is a statement of Pol@2's graph, which the reader may read; it stays in `node` edges, in the neighbourhood and on the SPARQL door (withholding it on one door while SPARQL returns it would be a difference with no gain). Nothing else about @1 is given: its label, types and degree are read in scope, and its graph is not in scope. Following the edge answers 404; the console shows such an end without a link (LATER, console lane). No change to `EditionProvenance`, no schema change.
+
+**Tests.** Keep both failing tests. Add to `TimeMachineServerTest`: (a) `node(priya, p2, now)` still lists the `wasRevisionOf` edge to `graph(p1)`; (b) `neighbourhood(priya, p2, now)` gives the `graph(p1)` node no label and no types; (c) the SPARQL door as of now returns the triple and no other quad of `graph(p1)`. `hiddenAtEveryDoor` already compares with the ghost, which is also `urn:dn:`, so both take the new probe.
+
+**Ruling 2: `GET /api/v1/editions?volume=<hidden>` answering 403 is S17 walls B2, the same defect. Fix it in s14-batch now, with the same text as `s17-walls` `e0e625f`, so the merge is a no-op and not a conflict.** Copy the hunks, do not rewrite them:
+
+- `editions/EditionsController.java:110`: replace `authority.require(who, "content.read", at)` by
+  `if (!authority.holds(who, "content.read", at)) { …DENIED audit line as in e0e625f…; throw new SuciException(ErrorCode.NOT_FOUND, missingVolume(at)); }`
+  with `static String missingVolume(CallNumber at) { return "there is no Volume " + at; }` (the sentence of `EditionService.java:166`).
+- `editions/EditionsController.java:84-87` (publish): 404 `missingVolume(at)` when the Volume is missing or the caller cannot reach it; 403 only for a Volume the caller sees but may not write. Keep the DENIED audit line.
+- `security/Authority.java` `require`: when `node != null && (!exists(node) || reachable(user, List.of(node)).isEmpty())` answer 404 `there is no node <node>`; else the 403 as now. Add `exists(CallNumber)` as in `e0e625f`.
+- `api/CatalogController.java:67-70` as in `e0e625f`.
+- Take the test changes of `e0e625f` for these doors with the hunks; any s14-batch test that asserted 403 for a node the caller cannot reach now asserts 404.
+
+Both are fixes before the R3 test; neither is a LATER.
