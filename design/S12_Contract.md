@@ -224,6 +224,8 @@ The S11 rule holds: no route may rank, count or spend time on a row the reader c
 - NOTICE entries for gRPC (Apache-2.0) and protobuf (BSD-3), if still missing.
 
 ## 6. R2 gate (Fable, last). Tag `r2` on one commit, from a fresh database built from the full schema file.
+**Amended 2026-12-30: item 2 is restated and every timed figure is "deferred" in [R2 gate without benches](#r2-gate-without-benches), below. Where the two differ, that section rules.**
+
 1. Leakage v6 (feed, cards, exams, the external store): 0 findings, and the planted-leak control fires.
 2. Search for now at **1M passages**, 8 concurrent searches, the search tables and indexes in memory, query embedding reported apart:
    - p95 under 200 ms for a reader of every Library, and for carved scopes up to about 30,000 passages;
@@ -243,6 +245,55 @@ The S11 rule holds: no route may rank, count or spend time on a row the reader c
 7. Full Maven verify, console pytest, suci-ml and suci-testdata pytest green; LIMITS and CHANGELOG (Release 2) updated; test databases, buckets and volumes removed.
 
 One script runs these checks and writes the gate report as a signed Library Exam report: the first one.
+
+## R2 gate without benches
+
+**Ruling (Fable, 2026-12-30), on the owner's decision of the same day: "defer all benches past r3 and continue".** No bench runs before the R3 tag. This replaces the SHARED ruling of 2026-12-29 for item 2 of §6: no bench verdict is read at all, so there is nothing to call SHARED, MISSING or UNKNOWN. It stands on top of the earlier decision that performance never gates in R2 or R3. The 10k bench never finished (one run, stopped six minutes in), so R2 holds no search figure of its own.
+
+**What a bench is, for this ruling:** a run whose result is a time, a rate or a size (`bench.sh`, `search-bench-1m.sh`, `SearchBenchRun`, the feed load, the store-hops run, the K-S recordings). A test that asserts answers, plans, refusals or hashes is not a bench, however long it runs.
+
+**`r2` closes on the seven items of §6, with item 2 restated and the timed halves of items 4 and 5 recorded as "deferred".** Every item still blocks. Evidence is a file the gate reads; a missing file is NOT_RUN and blocks like a failure.
+
+| Item | Check that remains | Evidence |
+|---|---|---|
+| 1 | Leakage v6: 0 findings, every family's control fired | `leakage-v6.json` from `leakage-v6.sh` on the tag commit |
+| 2a | **Recall, by exam.** The search exam on real in-server embeddings (`search-scenarios`, 56 questions): its thresholds met, and the reader who must see nothing gets no hit | the signed exam report in `exam_runs`, its hash in the gate report |
+| 2b | **Recall of the index route, by test.** On the exam corpus embedded in-server, for the 56 questions: the top 10 of the index route (UNFILTERED, the server's default `ef_search` 200) against the top 10 of the exact route, recall@10 ≥ 0.9, counted by ties as `SearchBenchRecallTest` counts | surefire XML of the new `SearchGateServerTest#theIndexRouteFindsWhatTheExactRouteFinds`; a skipped test (no model folder) is NOT_RUN |
+| 2c | **8 searches at once, by test.** Eight clients ask the 56 questions together as three readers (every Library, a carved scope, the reader who must see nothing): every answer equals the answer of the same search asked alone, no 5xx, no hit for the third reader, one audit line a search | surefire XML of `SearchGateServerTest#eightSearchesAtOnceAnswerAsOneAlone`. No time is asserted |
+| 2d | **The leakage gate on the search routes, by test.** A carved reader never reaches an index route; hidden plants change no answer; every route reads by index under the guard; the planted leak is seen | surefire XML of `SearchRoutesLeakageTest` (its four tests) and `LeakageV6SearchTest`. A timing half that the machine could not judge is written into the item as "not judged: shared machine"; a missing result fails |
+| 2e | **As of, by test.** The as-of rule and the refusal: an as-of search past its budget is refused with one sentence; the past is answered from the Editions of then | surefire XML of `SearchLimitsTest` and `AsOfReplayTest` |
+| 2f | **The limits, by test.** Meaning only over 400,000 passages; refused one passage past 2,000,000; GIN-first refused in production | surefire XML of `SearchLimitsTest` |
+| 2g | **No claim past the evidence.** LIMITS, SIZING and the Release 2 notes carry the five "deferred" lines below and state no search time, rate or recall figure as measured in R2 | `DocsClaims` over the three files |
+| 3 | Tier 1 and Tier 2 bit-identical across two runs and two worker counts | `R2GateDeterminismTest`, unchanged |
+| 4 | Feed: no lost event with out-of-order commits; kill-and-resume shows duplicates only; a long transaction waits and never skips | `R2GateFeedServerTest`, unchanged. The pull's p95 at 50 subscribers is "deferred" |
+| 5 | Conformance kit and leakage green on PostgreSQL and the external store | the suites of `GateChecks.CONFORMANCE`. The store's K-S figure is "deferred" |
+| 6 | Every model in use has an APPROVED card matching `models.lock`, with a signed exam report | `R2GateModelsServerTest`, unchanged |
+| 7 | One full Maven verify, console pytest, suci-ml and suci-testdata pytest on the tag commit; LIMITS and CHANGELOG updated; test databases, buckets and volumes removed | as today. This one run also yields the surefire files of items 2 to 6 |
+
+**Deferred, each a line in LIMITS** (the words are the gate's; `DocsClaims` looks for them):
+1. "Search time (fused p95) is not measured in Release 2: deferred to the performance run after R3. The 200 ms target is a target."
+2. "Late lanes and query-embedding time: deferred to the performance run after R3."
+3. "As-of search under 3 s and its document cap: deferred. The cap stays at its default of 2,000 documents and is not a measured figure; a search that runs out of time is refused."
+4. "Recall of the index route is shown on the exam corpus only (recall@10 ≥ 0.9 at `ef_search` 200); at 10k, 1M and 10M passages it is deferred, and `ef_search` stays at its default."
+5. "The timing judgement of the search routes on two copied worlds at 10k passages: deferred to the quiet leakage run before the pilot (S18)."
+
+The S11 figures at 1M and 10M stay in LIMITS as they are, under their own words (shared machine, cold). Nothing in R2 confirms or replaces them.
+
+**What this ruling does not relax.** A leakage finding blocks the tag. Recall under 0.9 in 2b blocks. An answer that differs under concurrency blocks. A document that claims a measured figure blocks.
+
+**What it costs, said plainly.** R2 is tagged with no search speed shown at any size by a finished R2 run, and with recall shown on a corpus of exam size, where an HNSW index is nearly exact. 2b is a guard against a broken index or cast, not a sizing figure. No bank may be given a sizing promise from R2 or R3; SIZING says so in its first paragraph.
+
+**Work, one small lane (`s12-gate-nobench`, Sonnet; Fable reviews), on top of `s12-gate10k`:**
+- `SearchGateServerTest` with the two tests of 2b and 2c (the model folder required, as `InServerEmbedServerTest`).
+- `GateChecks.search` reads surefire XML and the three documents, and no bench folder; `SEARCH_PASSAGES`, `P95_MS`, `LATE` and `AS_OF_P95_MS` leave the item. `R2Gate.RULES` becomes "r2-gate/3" and names this section. `R2GateTest` gets fixtures for each of 2a to 2g, with NOT_RUN for a missing file.
+- `DocsClaims`: requires the five lines; refuses a time, rate or recall figure dated to R2. Review item 5 of s12-gate10k (sizes just past 10k) is folded in.
+- `r2-gate.sh` and its `.cmd` twin stop calling `search-bench-1m`. The bench scripts stay in the tree, unrun, for the performance run.
+- LIMITS, SIZING and the CHANGELOG (Release 2) get the five lines.
+- Review items 3, 4, 7 and 9 of s12-gate10k move to the performance run after R3; item 6 is done by the new rules string; items 1, 2 and 8 stand as written.
+
+**The tag.** `r2` goes on the commit of main where this lane merges, from a fresh database built from the full schema file. That commit also carries S13 code (main is at 0.25.0): the Release 2 notes claim Release 2 only, and the open S13 review items belong to R3, not to this tag.
+
+**After R3, owed by this ruling (the performance run):** the 10k bench with its verdict, then 1M on a suitable host: fused p95 by class, late lanes, the as-of cap, recall@10 at `ef_search` 200, 400 and 800 on real embeddings, the feed pull, the store's K-S figure. Until it runs, every one of them reads "deferred".
 
 ## 7. Lanes
 | Lane | Model | Owns |
