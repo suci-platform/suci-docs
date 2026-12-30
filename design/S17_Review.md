@@ -320,3 +320,136 @@ and has a `DataSource`), the effectively-final locals captured by lambdas, the e
 arguments of `Certificate`, the `SigningKey`, `Cluster`, `LocalMasterKeys`, `ErrorCode` and `ChangeHandler` signatures, the 17 columns the
 sweep reads, and the parameter counts of every statement. Expected to fail when run: `RecordsServerTest.java:183` (B2). Not checked:
 `LifecycleWorld`'s inserts against every trigger of `catalog_cards` and the erasure tables.
+
+## s17-privacy review
+
+Commit `60fc8be` on `s17-privacy` (`s17-walls e0e625f` merged with `s17-records 2eeaa90`), read against §6 and §9 of `S17_Contract.md`, owner
+decisions 5, 6 and 9, rulings 4, 5 and 7, and B2 of the records review above. Read only: nothing was compiled or run. Paths are under
+`suci-server/java/`; `privacy/` is `suci-records/.../records/privacy/`; `schema` is `db/suci-schema.sql`, which this lane did not change;
+line numbers are the branch's. The records lane's own fixes (B1 to B5 above) are not in this branch and are not judged again here.
+
+**Verdict: the erasure path is right; the lane is not ready to merge. Six BLOCKING findings, all this lane's code. Two make the DSAR a
+content oracle across walls (B1p, B2p); two put a subject's identifiers where they must not be (B4p, B6p).**
+
+### Answers to the points asked
+
+| Point | Answer |
+|---|---|
+| Places bank-wide, words only in scope | **Places yes, and too much of them** (B2p). Words: yes. No door here returns text; `read` names the ordinary Edition door (`PrivacyController.java:242`), which applies the scope again. Outside the officer's scope the task goes to the owner, else to `content.curate` there (`PgDsarSearch.java:145-150`), and the reviewer must read the Volume now (`PgDsarCases.java:193`, `:247`). |
+| Erasure per Edition, three people, a hold refuses | **Yes.** Held at the proposal: REFUSED_HOLD at once, with §3's sentence (`PgErasures.java:114-125`). Held at the approval: refused (`ErasureChanges.java:78`). Held at the destruction: judged by `card_held` in the destroying transaction (`PgEditionKeys.java:264`). Three people: `Seats.check` (`PgErasures.java:176`), `authorised` (`PgEditionKeys.java:400-401`), the schema's `three_people`. |
+| No subject identifier in logs, audit or change rows | **No.** The server's own log, the audit lines and the `dsar.open` change are clean: a case id and a fixed sentence (`DsarChanges.java:26`, `:61`), a SQL state and never a message (`PgDsarSearch.java:81`). Two holes: the `erasure.approve` change keeps a sentence the officer types (B4p), and the database's statement log is given every name as a parameter (B6p). |
+| Sealed subject and notes | **Yes.** Names and reason are one sealed text under the case's own key, bound to the case id (`Subject.java:33`, `PgDsarCases.java:81`); task notes are sealed fixed sentences (`:164`, `:221`). The sealed subject is never emptied (L8p). |
+| A hidden case is a 404 on every door | **Yes for a well-formed request**: list, propose, read, close, hits, review, task, and the five erasure doors. Not for a malformed one (B3p). |
+| The right before validation (records B2) | **No** (B3p). Five places validate first; one door gates on the wrong right. |
+| Erasure removes text, vectors and derived data by the shred path | **Yes.** `PgErasures.destroy` only calls `PgEditionKeys.destroy` (`:191`); the key, the graphs, `eraseDerivedCounted` and `records_forget` go in one transaction with the certificate and DESTROYED (`PgEditionKeys.java:268-296`). An Edition with no key cannot be erased (L3p). |
+| The search as a content oracle across walls | **Open in two ways.** No snippet, no score, no time taken and no count of Editions read are returned; hits come in Call Number order (`PgDsarCases.java:54`); they appear all at once with SEARCHED. But the second person approves without seeing what is searched for (B1p), and each hit gives its passage number or its triple's four term ids, so counts and positions are returned (B2p). |
+
+### BLOCKING
+
+- **B1p. `privacy/DsarChanges.java:59-62`, `privacy/PgDsarCases.java:76`, `:173-205`.** The second person opens a case knowing only its id.
+  Nobody but an Edition's reviewer can ever read the names. An officer can therefore name any phrase ("Project Falcon", a client, a ticker)
+  as a subject, and the approval that should stop it is blind. This is the oracle: one case per phrase, every walled place that holds it.
+  *Fix:* a door `GET /api/v1/dsar/cases/{id}/subject` for a holder of `change.approve` who is not the proposer, while the case is PROPOSED:
+  the names and the reason, opened from the case, `no-store`, one audit line (`subject.read`, the case and who). The change row stays as it
+  is. `DsarChanges.apply` refuses an approver with no such line for that case.
+- **B2p. `privacy/PgDsarCases.java:121`, `:279-292`; `suci-app/.../records/PrivacyController.java:229-238`.** Outside the officer's scope a
+  hit still carries its id, tier, passage ordinal and `ref_quad`. Owner decision 5 defines a place as Call Number, Edition and kind. The
+  number of hits and their ordinals say how often and where in a walled document a phrase stands, and two cases that hit the same ordinal say
+  two phrases stand together. The quad's term ids are worse: `rdf_terms` is one dictionary for every graph, so an officer who meets the same
+  ids in a graph they can read learns the walled statement's subject and predicate.
+  *Fix:* where `readable` is false, `hits` returns one row per Edition and kind: Call Number, Edition, kind, review state (PENDING until all
+  are reviewed), nothing else. The reviewer's page (`task`) keeps the references: it is their own document.
+- **B3p (records B2 again). `privacy/PgErasures.java:137`, `:80-91`; `privacy/PgDsarCases.java:68`, `:132-134`;
+  `PrivacyController.java:126-133`, `:167`.** A value is validated before the right is checked. Over HTTP: `POST /erasures/{id}/approve`
+  with no reason is 400 to a reader (`:137`, reached from `PrivacyController.java:196`); a bad `review` body is 400 to anyone (`:126-133`);
+  `POST /erasures` gates on `mayRead` (four rights) where the right is `erasure.propose`, so an auditor hears 400 for a bad body and 404 for
+  a good one. `PrivacyServerTest.java:177` passes only because it sends a reason.
+  *Fix:* the right first, inside `act`; the controller calls the store before it refuses a body; `:167` asks for `erasure.propose`. The test
+  sends one malformed body per door as the reader and expects 404.
+- **B4p. `privacy/PgErasures.java:137`, `:156`.** The approval's reason is a sentence the officer types, stored in the clear in
+  `admin_changes.reason` and shown on `/admin/approvals`. `PrivacyTest.java:192` shows what an officer writes there: "Erase what names
+  Zelda Quorn." The lane sealed the DSAR's reason for this cause and left this one open.
+  *Fix:* a fixed sentence, as `DsarChanges.REASON` ("An erasure; see request … and its basis."); `proposeApproval` takes no reason
+  (ruling 1).
+- **B5p. `privacy/PgDsarSearch.java:117`, `:111-112`.** Only graphs of tier EDITION are searched. An Edition's slices (`urn:kg:tier3/…`,
+  `urn:kg:facts/…`, a Domain KG's slice of it) are DOMAIN graphs with a `card_id`, so a name Tier 3 read into a relation is never found. Its
+  `extractions` row (tier 3, FACT or RELATION) is not searched either: only tier 2 ENTITY is.
+  *Fix:* `g.card_id IS NOT NULL` in place of `g.tier = 'EDITION'`. For the extraction rows see ruling 4 (the schema allows a MENTION of
+  tier 3); the search then matches any string in `value` for every tier.
+- **B6p. `privacy/PgDsarSearch.java:106-118`.** Every name form is a bind parameter of four statements that scan whole tables by regular
+  expression. A database that logs slow statements (`log_min_duration_statement`) or `log_statement = 'mod'` writes the parameters with
+  them (`log_parameter_max_length` is -1 by default), so the sealed subject lands in the PostgreSQL log in the clear.
+  *Fix:* the search reads `log_parameter_max_length`, `log_statement` and `log_min_duration_statement` first and does not run unless
+  parameters cannot be logged (the case stays OPEN; one sentence, also in `doctor`). CONFIGURATION gives the line:
+  `ALTER ROLE <suci> SET log_parameter_max_length = 0`. A test fails the search with the setting at -1 and slow logging on.
+
+### LATER (each names its owner)
+
+- **L1p. Privacy lane: `PgErasures.java:180`.** The newest-Edition check runs before the destroying transaction (as L1r). *Fix:* repeat
+  `newestOfLive` in the `Finish` (`:192`), for every card of the key.
+- **L2p. Privacy lane: `PgErasures.java:139`.** Any holder of `erasure.propose` files the approval and may then destroy (as L2r). *Fix:*
+  only the proposer files it.
+- **L3p. Privacy lane and LIMITS: `PgErasures.java:177`, `:223-225`.** An Edition with no key is refused only at the destruction, after two
+  people approved. A key that covers Editions the request does not name is refused there too, with the three-people sentence, which is
+  false. *Fix:* both are checked in `propose` (`:103`), each with its own sentence ("…shares its key with N other Editions; name them
+  all."). LIMITS: an Edition stored without a key cannot be erased in R3. The owner should hear this one.
+- **L4p. Privacy lane: `PgErasures.java:100`.** Naming a case needs only `erasure.propose`, so its holder can tell a real case id from a
+  missing one. *Fix:* `dsar.manage` as well, else the missing case.
+- **L5p. Privacy lane: `PgDsarCases.java:117`.** The hits of a CLOSED case are shown for ever, walls included. *Fix:* a closed case shows
+  its state only.
+- **L6p. Privacy lane: `PgDsarCases.java:203`; `PrivacyController.java:139`.** The reviewer's read of the identifiers is audited with no
+  kind, so it reads like any other line; the answer has no `Cache-Control: no-store`. *Fix:* kind `subject.read`; `no-store`.
+- **L7p. Privacy lane: `PgDsarSearch.java:139-143`.** Tasks are made once, from the proposer's scope at the search. When that scope
+  changes, or another officer works the case, a hit can have neither an officer who reads it nor a task. *Fix:* `hits` makes the missing
+  task for an Edition nobody with `dsar.manage` asking can read.
+- **L8p. Foundation: `schema:3526-3539`.** `subject_enc` is NOT NULL and immutable, so the names of a person who asked to be erased are kept
+  sealed for ever. *Fix:* a CLOSED case may have `subject_enc` and `key_enc` emptied, once; the expiry job empties them
+  `suci.dsar.subject-keep-days` after the close. LIMITS until then.
+- **L9p. Privacy lane: `suci-app/.../api/WritesFilter.java:45`.** With an `Idempotency-Key`, `idempotency_keys.request_hash` keeps an
+  unsalted hash of the body, which here is the names. *Fix:* for `POST /api/v1/dsar/cases` hash the path and the key only.
+- **L10p. Privacy lane: `PgDsarCases.java:121`; `Subject.java:23`.** `hits` is not paged, and a form of two characters ("AG") hits
+  everywhere. *Fix:* a cursor and a limit of 500; the shortest form is 3 characters unless it holds a digit.
+- **L11p. Privacy lane, same merge: LIMITS and CONFIGURATION.** Owed: `suci.dsar.search-seconds` and `-first-seconds`
+  (`DsarSearchJob.java:29`); a name split across two passages is missed; rulings 1, 3 and 4; B6p's setting; L3p; a search holds its case's
+  row and a share lock on each hit Edition's key until it ends, so a shred of one waits for it.
+
+### Rulings
+
+1. **`erasure_requests` gets no `reason_enc` or `key_enc`: no schema change.** A sentence about an erasure is a sentence about the person.
+   The ground is the basis: for DSAR the case and its sealed reason; for RETENTION and ORDER the bank's own file, which cites the request
+   id (LIMITS says so). `Erasures.propose` and the door stop taking a reason: accepting one and dropping it (`PgErasures.java:89-91`) is
+   the one choice that is wrong. The approval's reason goes with it (B4p).
+2. **A task may be closed by the system: the schema changes.** `closed_why` gains `EXPIRED` (state DISMISSED, no `closed_by`, no note),
+   for a task whose subject ended without a person. Writing PERSON with the officer's name for a close nobody made would be a false row.
+   Foundation, second fix pass; the walls lane may use it for a lapsed crossing or grant. `PgDsarSearch.expire` (`:188-190`) then
+   dismisses the case's open tasks in its transaction and writes one audit line per case (`expire`, by `dsar-search`). Not blocking: until
+   then the task answers 404 and a review is refused (`PgDsarCases.java:153`, `:193-194`), so nothing leaks.
+3. **Answer and audit-line hits: the cut is accepted** (cut line 7, with the export). `ANSWER` and `AUDIT` stay in the schema, unused.
+   LIMITS: a DSAR about a user does not find the questions they asked the Librarian or the audit lines about them; INCLUDED and EXCLUDED
+   have no export yet and serve the erasure proposal.
+4. **Literals in an external graph store: the cut is accepted for R3, on one condition.** What Sūci itself read out of an Edition must be
+   found in PostgreSQL whatever the store: the foundation lets a MENTION hit name tier 2 or 3 (`schema:3587`, `dsar_hits_ref`), and the
+   search reads every tier's `extractions` (B5p). What is then missed is only the literals of a graph submitted with the Edition, when the
+   store is external. LIMITS says so in one sentence. A search through the `GraphStore` interface belongs to no sprint yet.
+5. **§6 is amended: a case is opened by a second person who has read the names** (B1p). Sealed means sealed at rest and from the change
+   store, not from the person who answers for the search.
+6. **A place is Call Number, Edition and kind, as owner decision 5 says** (B2p). How many times and where are content.
+7. **A hold that arrives after the approval pauses it:** the Edition is FAILED (`held`), the request stays APPROVED, and the same three
+   people's request destroys it after the release, judged again (`PgErasures.java:219-221`). Accepted, as ruling 7 of the records review. A
+   hold at the approval leaves the request PROPOSED: accepted.
+8. **The reviewer sees every identifier of the subject,** not only the form found in their Edition: kept as §6 says. Telling two people of
+   one name apart needs the others. The read is audited (L6p).
+9. **Who reads erasures** (`erasure.propose`, `keys.manage`, `audit.read`, `change.approve`; `PgErasures.java:279`): accepted. They see the
+   Call Numbers of the Editions to erase, walls included: the custodian and the approver cannot act on less.
+
+### Compile
+
+No certain compile error found by reading. Checked: both `PgEditionKeys.destroy` overloads and the `Finish` lambda (it may throw
+`SQLException`); `KeyException` is unchecked, so the catch order at `PgErasures.java:218-235` stands; the 13 arguments of `Certificate` and
+of `DsarHit`, the 12 columns of `SELECT_HIT`; `Applying` and `Description` reached by simple name through `ChangeHandler`; `Subject`'s
+static `names(List)` and `reason(String)` beside its accessors; the two `one` and two `review` overloads; the locals captured by lambdas
+(`basis`, `change`, `issued`); `ArrayList.addFirst` (Java 21); the parameter counts and types of every statement, the ten of the task
+insert included; the bean names and types `PrivacyConfiguration` asks for; `Analyzer.LANGUAGES`, `OTHER`, `of` and `terms`. The phrase
+query matches how `PgChunks.vector` writes terms and positions. Expected to fail when run: nothing found; `PrivacyServerTest` will pass
+and should not (B3p). Not checked: `PrivacyWorld`'s inserts against every trigger; whether `PgAdminChanges` marks a change approved before
+`apply`, which `dsar_cases_check` and `records_change_check` need (the records lane relies on the same order).
