@@ -103,3 +103,113 @@ No certain compile or SQL error found by reading. Checked: parameter and keyword
 `search_path = suci`, helper functions defined before use, the seeded workflow's permissions exist, `env::getProperty` resolves,
 `suci-app` already depends on `suci-records`, the epoch trigger list. Not checked: `RecordsWorld.card` and the `hold_shelf` insert in
 `RecordsSchemaTest` against every NOT NULL column and trigger of those older tables.
+
+## s17-walls review
+
+Commit `ae558c1` on `s17-walls`, read against §1, §2 and §9 of `S17_Contract.md` and L1, L2, L4, L15 above. Read only: nothing was compiled
+or run. Paths are under `suci-server/java/`; line numbers are the commit's.
+
+**Verdict: the scope rule is right; the lane is not ready to merge. Six BLOCKING findings, all doors or permissions the scope rule does not
+reach. None needs a schema change.**
+
+### Answers to the points asked
+
+| Point | Answer |
+|---|---|
+| Wall applied last in `scope`, `derive`, `permissionsAt` | **Yes for the Library Card.** `PgAccessControl.card` (`:333`) folds, then `walledOff`; `scope` and `derive` both go through it. **Not enough in `permissionsAt`** (`:582`): only the three content permissions go (B1). |
+| Break-glass never crosses a wall | **Holds, by order, in both places.** READ lines are added in `bearing` before `card` walls them; in `permissionsAt` the grant is added at `:577`, DENY at `:579`, the wall at `:582`. READ only, a DENY still wins, an agent has no row. An agent does read under its sponsor's grant, unmarked (B5). |
+| Same 404 as a missing node on every door | **No.** Three content doors answer 403 for a walled Volume and 404 or 200 for a missing one (B2); the break-glass request door accepts a walled node and refuses a missing one (B3); doors gated on a non-content permission still open (B1, B4). |
+| `PgStacks` / `PgOntologies` REACH | **Correct.** Ten parameters at `PgStacks:100`, four per principal at `:146-149`, `:166` and `PgOntologies:316`; the wall clause takes the principal, not the identities, so an agent gets the intersection rule from `wall_inside`. Cost (the function runs once per child row) is deferred with L16. |
+| `NowAccess` and `AsOfAccess` bounded by `WallTimes` | **Correct.** The fragment takes no parameters, so both statements keep their bindings. Every wall row's bounds and the principal's own crossings and grants are in; the wall tables bump `acl` and `library-card-scope`, which every `NowAccess` cache depends on. An agent's entry is not cut at its sponsor's bounds, but `Authority.met` and `holds` meet it with the sponsor's own entry, which is. `AsOfScope:94` and `AsOfAccess` ask at (k, k), as L2 wants. |
+| `PgAdminChanges.approve` marks APPROVED first (`:359`) | **Safe for every existing handler.** The trigger allows PROPOSED→APPROVED→APPLIED/FAILED and the decision is written once (the second update no longer touches it). The update sits inside the savepoint, so a failed apply returns to PROPOSED and `fail` records FAILED as before. No handler outside this lane reads its own change's state: `RoleAssignChange`, `SettingChange`, `ScimMemberAddChange`, `GroupMemberAddChange`, the domain, model-card, search, shelf and LLM handlers only read `ChangeHandler.applying`. No schema trigger before S17 reads `admin_changes.state`. The three old paths (`approveRole`, `PgConfigOverrides.approve`, `PgScim.decide`) still go PROPOSED→APPLIED on their own. One change in behaviour: a change that expires between `expire()` and the update is now recorded FAILED with the trigger's sentence, where before the whole call failed. Harmless. |
+
+### BLOCKING
+
+- **B1. `suci-persistence/.../PgAccessControl.java:582-584`.** At a walled node only `content.read/write/curate` are removed. Every other
+  node permission stays, so an outsider still passes `Authority.holds`/`require`: a curator lists and opens held Editions of a walled Volume
+  (`suci-app/.../holdshelf/HoldShelfController.java:84`, `:171`, `:217`; `holdshelf.review` is not in `CONTENT`), and a node administrator
+  renames, moves or adds under a walled node (`stacks/StacksController.java:123`, `:158-159`, `:205`). A move out of the wall lifts it with
+  one person. This breaks "a wall overrides every role, curators and node administrators included".
+  *Fix:* at a walled node keep only a named set (`wall.manage`, `audit.read`, `hold.manage`, `retention.manage`, `keys.manage`,
+  `disposition.decide`, `change.approve`, `wall.cross.approve`, `breakglass.approve`, `breakglass.review`) and drop the rest
+  (`out.retainAll(OUTSIDE_A_WALL)`). Add a `holdshelf` door and a `stacks` rename to `WallsServerTest`.
+- **B2. `suci-app/.../api/CatalogController.java:67-70`, `editions/EditionsController.java:110`, `:84-87`.** The pre-existing 403 doors
+  leak, and the wall makes it matter: a reader with a Library-wide grant who is outside a wall gets 403 for the walled Volume and 404
+  (`/api/v1/editions?volume`), 200 `[]` (`/api/v1/catalog/editions`) or 404 (publish) for one that does not exist. *Ruling: fix now.*
+  *Fix:* all three answer the door's own missing-Volume 404 when the Volume is missing or the caller holds no right at it; keep the DENIED
+  audit line. Then `security/Authority.java:366` (`require`): a node the caller cannot reach answers 404 "there is no node …", and 403 is
+  left for a node the caller sees but may not change.
+- **B3. `suci-records/.../walls/PgBreakGlass.java:67-70`, `WallChanges.java:502-505`.** The request door checks `breakglass.request` from
+  the roles alone. An administrator outside a wall gets a change id for a walled node and "There is no such node." for a missing one, so
+  the door tells the two apart. `WallsServerTest.java:403-405` relies on it.
+  *Fix:* in `request` (both modes) and in `BreakGlassOpen.apply`, a node under `walled_paths(person, now(), now())` is the missing node.
+  Prove "never crosses a wall" with a grant at the Stack above the walled Volume instead.
+- **B4. `suci-app/.../api/CatalogController.java:46-47` with `suci-persistence/.../PgCatalog.java:47-58`.** `GET /api/v1/admin/directory`
+  lists a node's children from `library_nodes` on `directory.manage` alone: an administrator outside the wall sees the walled Volume's
+  name, Edition count, latest version and classification.
+  *Fix:* filter the rows and the child count through `authority.reachable` / `reachableChildren`, as `StacksController:236`, `:246` do.
+- **B5. `suci-persistence/.../PgAudit.java:38`, `:62`, `:74`; `suci-app/.../security/Authority.java:99-103`, `:207-219`.** Two kinds of
+  read under a grant carry no mark, so the review never lists them. (a) The MCP door writes its target as `"<dn> via MCP"`
+  (`mcp/LibraryCatalog.java:116`); the pattern strips only `tables` and `extracts`. (b) An agent's card is met with its sponsor's, and the
+  sponsor's includes the grant, so the agent reads under it; the line is the agent's, and `break_glass_paths(agent)` is empty.
+  *Fix:* (a) add `via MCP` to the pattern at `:62`. (b) look the grant up for every one of `people_behind(principal)` and test
+  `readsWithoutBreakGlass` for that person; `PgBreakGlass.readUnder` (`:137`) then selects by the mark alone, not by `principal_id`.
+- **B6. `suci-app/src/test/.../walls/WallsServerTest.java:345-350`, `:419`.** Whole bodies are compared. Spring puts the request path in
+  `instance` of every `ProblemDetail`, and the paths differ by id, so these fail. *Fix:* compare status and `detail()`, as `same()` does.
+
+### LATER (each names its owner)
+
+- **L1w. Walls lane, with B1: `StacksController.java:158-159`.** Even an insider with `directory.manage` moves a Volume out of a wall
+  alone; `wall.node.remove` needs two people. *Fix:* refuse a move whose source is under an OPEN wall's node and whose target is not (the
+  same shape as L6 for holds).
+- **L2w. Foundation fix pass, then walls lane: `PgWalls.java:56`.** See ruling 3. *Fix:* `wall_states.reason_enc`, `key_enc`.
+- **L3w. Walls lane, before S17 closes: `PgAudit.java:38`.** See ruling 1. *Fix:* search, graph and Librarian lines written while the
+  caller holds a live grant carry the grant id, with no Call Number.
+- **L4w. Walls lane: `WallsController.java:183`, `BreakGlassController.java:64`.** A missing body is a `NullPointerException` (500) once
+  `CallNumber.parse("")` does not throw. *Fix:* null body is 400, as `open` does at `:96`.
+- **L5w. Walls lane: `PgBreakGlass.java:60-62`.** EMERGENCY off answers 409 before the caller's right is checked, so anyone learns the
+  setting. *Fix:* check `breakglass.request` first.
+- **L6w. Walls lane: `WallChanges.java:416`, `:512`.** The review task is made at approval, so it sits open for up to 30 days before it
+  can be closed. *Fix:* set `due_at` to the end; the console hides a review task until then.
+- **L7w. Console lane: `access/AccessExplorerController.java:300-306`.** The asker's own walls already cut what the Explorer lists (`seen`).
+  An insider holding `access.explain` can still ask who reaches a walled node, which names the other insiders. Every shipped role with
+  `access.explain` also holds `wall.manage` or `audit.read`; a custom role may not. *Fix:* at a node inside an OPEN wall, `who` and `why`
+  also need `wall.manage` or `audit.read`, else the 404. The Explorer also asks at (validAt, knownAt) as given, which L2 warns about: note it.
+- **L8w. Walls lane: `WallCacheBoundTest.java:39`.** A 6-second crossing against a 10-second wait for the epoch. *Fix:* 15 seconds.
+- **L9w. Walls lane: `WallsServerTest.java:270`, `:317`, `:371`.** `assertNotEquals` passes on a 500. *Fix:* pin the status (four eyes;
+  200; 404 for a change the person cannot see).
+- **L10w. Leakage lane: v11** takes each door found here as a case (hold shelf, admin directory, stacks rename and move, the three
+  Edition doors, the break-glass request), each for a curator, a node administrator and a system-admin, walled against missing; and
+  `ripple.oversee` across a wall shows Call Numbers only.
+
+### Rulings on the builder's choices
+
+1. **Only `content.read` lines carry the break-glass mark: accepted for this merge, not for the sprint.** Opening an Edition, its tables
+   and its extracts is what the review must list by Call Number, and that is built (after B5). A search snippet or a Librarian answer is
+   also a read, so L3w marks those lines by the grant alone. LIMITS says the review's list is the documents opened.
+2. **Only the wall's manager proposes a crossing: accepted; §1 is amended** to "proposed by a manager of the wall for a named person".
+   A door where an outsider names a wall would tell them it exists, and the product has no line-manager relation. The person is the
+   change's subject, so never its approver.
+3. **A reason required and then dropped: not accepted.** It is the one wrong choice of the three. Ruling: the reason for opening a wall is
+   kept, sealed, on its OPEN row (L2w). Until the column lands, `open` accepts a reason and does not require one. Adding a node and removing
+   an insider take no reason, as built.
+4. **`installationPermissions` and `Authority.where`/`rolesWhere` not walled: accepted.** The first has no node to wall. The second has one
+   caller (`ripple/RippleReaders.java:53`) and `Tasks` always meets it with the READ card (`Tasks.java:222-224`). The javadoc of `where`
+   must say "not walled: always met with a card". `rolesAt` is not walled either and decides nothing.
+5. **REACH ignores break-glass: accepted.** A requester holds `breakglass.request` through a role that covers the node, and REACH's role
+   clause already admits that. Pin it with one test (a grant, then the node in the Stacks).
+6. **Wall changes are approved with `change.approve`, not `wall.manage`: accepted.** The approver must see whom they let in; the shipped
+   roles with `change.approve` (compliance-officer, system-admin) hold `audit.read`. A custom role with `change.approve` alone reads insiders
+   in `/admin/approvals`: state it in `CONFIGURATION.md`.
+7. **The two 403 doors: they leak; fix now** (B2).
+8. **Fragile assertions:** B6 must change; L8w and L9w should.
+
+### Compile
+
+No certain compile error found by reading. Checked: the 16-argument `Derivation.Line`, `mode` and `b` as effectively final in
+`BreakGlassController:68`, the pattern `switch` over the sealed `Insider`, the static imports of `exec`/`strings`/`id`/`call`, the nested
+`Applying` and `Description` names, `OnWall.open(Connection, UUID)` beside `WallChanges.open(String)`, the widened `FlatJson`, every
+parameter count of REACH, BOUNDARY, CHANGES and NEXT, and the columns of `tasks`, `audit_log`, `wall_crossings` and `break_glass_grants`.
+Not checked: `WallScopeTest`, `PgWallsTest`, `PgBreakGlassTest` and `WallsWorld` line by line; whether `EpochWorld` has the principals
+`root`, `u0` and `u1` that `WallCacheBoundTest` names; that the parent pom manages the versions of `postgresql` and `HikariCP` for
+`suci-records/pom.xml`.
