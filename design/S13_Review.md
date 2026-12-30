@@ -134,3 +134,30 @@ The probe must not shrink to "tables and indexes touched, no Seq Scan" either. T
 - LATER, no action now: two more indexes on `shelf_members` are paid at every member write; member writes are rare.
 
 **Order.** Change the probe to A–D in s13-batch, run `LeakageV7TimingTest` only. Green: merge. Red on B for dyn or for `pin`: apply the fix named above, run again, then merge. The quiet-machine gate run stays due before S18.
+
+## s13-batch onPath ruling
+
+Ruling (Fable, 2026-12-30) on `SearchRoutesLeakageTest`'s three shelf routes, 0.7 to 1.0 ms slower in world 1 on three runs at load 10 to 40, at abefb6d and at 220c262 alike. Read only: `MembershipSql`, the schema and the test's gate were read; nothing was built or run and no plan was seen, so the plan facts rest on the builder's report.
+
+**1. The ancestor lookup: an ordered probe, which only the btree can serve.** No ltree operator is btree-only (`gist_ltree_ops` has `=`, `<`, `>=` too), and a tie in cost on a small table goes either way, so `ltree_path = subpath(...)` cannot be kept off the GiST as written. An array of paths with `= ANY` does not help either: PostgreSQL 17 can still run it as a bitmap scan of the GiST. Write the step in `onPath` as:
+
+```sql
+CROSS JOIN LATERAL (SELECT a.node_id FROM (SELECT ln.node_id, ln.ltree_path FROM library_nodes ln
+    WHERE ln.ltree_path >= subpath(<path>, 0, <m>_k) ORDER BY ln.ltree_path LIMIT 1) a
+  WHERE a.ltree_path = subpath(<path>, 0, <m>_k) OFFSET 0) <m>_n
+```
+
+- Same rows: `ltree_path` is UNIQUE, so the first path at or after the ancestor's is the ancestor when it exists; the outer equality drops anything else. The LIMIT keeps the equality out of the inner read.
+- Why it holds: only a btree gives the order, so `library_nodes_ltree_path_key` reads one entry and stops; the GiST would have to read every path at or after the ancestor's and sort. The equality must stay outside: inside, the planner sees the order as already given and the choice is a tie again.
+- Cost: one descent of the unique btree and one row a level, as a `node_id` probe costs. Its depth follows the size of the directory, as every key probe's does; that is the accepted floor.
+- Not by `node_id`: `library_nodes` holds no parent id, and `library_nodes_parent` finds children, hidden siblings included.
+- If rule B still reports the GiST here (not expected): `CREATE UNIQUE INDEX library_nodes_path_text ON library_nodes (ltree2text(ltree_path))` and compare `ltree2text(ln.ltree_path) = ltree2text(subpath(...))`, which no other index can serve. Not now: it is one more index on the largest directory table.
+- Rule B, `library_nodes` line, becomes: `library_nodes_pkey` with `node_id`, or `library_nodes_ltree_path_key` with `ltree_path`; `library_nodes_path_gist` only with `<@` in its cond (the INCLUDE branch's subtree read). Any other use of the GiST is a finding.
+
+**2. `shelf_members_node` in `onPath` is a finding; drop the index.** It reads every Shelf's rows at the ancestor node, open and closed, and filters `shelf_id` after: the count follows other Shelves, hidden ones included. The query cannot be kept off it by its text (the cond needs `node_id =` for the Shelf-keyed indexes too). No statement in main code reads `shelf_members` by node alone, and nothing deletes a `library_nodes` row, so the foreign key never needs it: remove `CREATE INDEX shelf_members_node` from the schema (in place at 0.25.0, databases rebuilt, as for 220c262). The `pin` subquery (`m.node_id = cand.node_id`) is freed by the same change. With it gone, the closed branch of `onPath` could still fall to `shelf_members_shelf_closed_at` with `node_id` as a filter; rule B allows that index, so rule D (rows read) is what reports it. LATER: if node deletion is ever built, the foreign key check will scan `shelf_members`; decide then.
+
+**3. The shift is not a finding as measured, and not clean.** `SearchRoutesLeakageTest` judges one measurement against the bare gate; at load 10 to 40 that is not a decided verdict under the SHARED rule. But three runs past the gate on the same side, on the shelf routes only, is the "one-sided" case: a quiet run must settle it.
+- Move the test's judgement to `V7Timing.judge` (same gate, 0.5 ms or 2%): FINDING fails, SHARED aborts as `MachineShared` and never counts as a pass, gate mode (load at most 3) decides.
+- The GiST alone does not explain the size: 2 buffers more a lookup, times the levels, times the candidates, is tens of microseconds unless the probes have hundreds of candidates. `shelf_members_node`, or something not yet seen, is the likelier cause. So after 1 and 2, add the shelf probes to the test's plan check under rules A to D, and compare the two worlds' rows read; if D is equal and the one-sided shift remains at load at most 3, it is a finding and comes back here.
+
+**Order.** Apply 1 and 2 in s13-batch, tighten rule B, run `LeakageV7TimingTest` and `SearchRoutesLeakageTest` only. Merge needs the plan rules green and no FINDING; a SHARED timing verdict on the shelf routes is recorded as one-sided and stays open for the quiet run.
