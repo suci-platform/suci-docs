@@ -56,3 +56,59 @@ Read only: nothing was compiled or run. Paths are under `suci-server/`; line num
 4. **Ticks cost per hidden Edition: accepted as S13's residual** (a visible Volume's hidden Editions). It must pass K-S in leakage v8 item 5, or be padded to fixed buckets. Fix the LIMITS wording (L9) and add the timeout (L2).
 5. **`validAt`/`knownAt` on the Edition door: keep.** §5 sends the pair to documents and says superseded Editions show; without this door a reader could not open one. It uses the one helper. Add it to §6, fix B2, and give it probes in leakage v8.
 6. **Fixtures record grants at setup time: accepted.** It is the correct behaviour of the rule. Tests take their instants after setup; no hook to backdate a grant's recorded time is to be added.
+
+## s14-foundation review
+
+Commits `a192681` and `1d1f902` on `s14-foundation` (diff from `s13-batch`), against S14 Contract §0, §2 and §3. Fable, 2026-12-30.
+Read only: nothing was compiled or run. Paths are under `suci-server/`; line numbers are at `1d1f902`.
+
+**Verdict: not ready to merge. Four BLOCKING items: one certain compile error, one weakening of the extract gate, and two schema changes that follow from rulings 3 and 4.** The schema, the append-only rule, the shred rule, retention and the purpose split are otherwise right.
+
+### BLOCKING
+
+| # | Where | Finding | Fix |
+|---|---|---|---|
+| B1 | `java/suci-llm/src/main/java/com/ash/suci/llm/store/LlmPolicies.java:71,77` | Compile error. The new `String rows` (the SQL fragment) and the existing `List<Object[]> rows` are two locals of one name in one method. `suci-llm` does not build, so nothing after it does. | Rename the fragment at line 71 (and its use at 73) to `which`. |
+| B2 | `java/suci-app/src/main/java/com/ash/suci/app/models/ModelGate.java:56,76,86` | The extract path is weakened. Tier 3's gate takes any APPROVED `LLM` card for the digest. S14 lets a card say `usages: ["ANSWER"]` only, and such a card now opens Tier 3 for that model and, as the newest version, sets its language hold. `CardDocument.usedFor` (`CardDocument.java:144`) has no caller. | In the gate's query for Tier 3 add `AND (usages IS NULL OR 'EXTRACT' = ANY (usages))`; put the usage in the cache key. Test: an approved ANSWER-only card does not open Tier 3. |
+| B3 | `db/suci-schema.sql:2037` | Nothing in the foundation refuses an agent. Only the `agent` role lacks `librarian.ask`; an agent given `reader` at a node holds it, and `Entitlements.requireUser` lets agents through. See ruling 3. | Add a `BEFORE INSERT` trigger on `librarian_answers` that refuses a principal whose `kind` is not `USER`, with a test. |
+| B4 | `db/suci-schema.sql:2045` | `question_sha256` is a plain SHA-256 and is kept for good, also in the audit line. A short or guessed question can be confirmed after the text was forgotten. See ruling 4. | Rename to `question_mac` (HMAC-SHA-256) and add `question_key_id TEXT NOT NULL`. Change it now: the schema is edited in place and no lane has written a row yet. |
+
+### LATER
+
+| # | Where | Finding | Fix |
+|---|---|---|---|
+| L1 | `java/suci-persistence/src/main/java/com/ash/suci/persistence/PgShredVacuum.java:43` | `librarian_forget` and `librarian_expire` set the sealed text and the wrapped key to null, but the old row versions keep both until autovacuum. S11 closed this for passages only. | Add `librarian_answers` to the vacuumed tables. Do it before the gate: §8 says shred must be proven. |
+| L2 | `java/suci-llm/src/test/java/com/ash/suci/llm/LlmPurposeTest.java:161-162`, `java/suci-app/src/test/java/com/ash/suci/app/models/CardDocumentUsagesTest.java:35` | "Hashes as before" is tested only against the new code itself (no `purpose` or `usages` field). Nothing pins the old bytes. | Pin one literal canonical JSON and its SHA-256, taken from `s13-batch`, for an EXTRACT policy payload, a budget payload and a card. |
+| L3 | `java/suci-persistence/src/test/java/com/ash/suci/persistence/LibrarianSchemaTest.java:249` | Retention is tested at 100 days (refused) and 400 days (allowed). The 183-day edge is not. | Add 182 days refused and 184 days allowed. |
+| L4 | `LibrarianSchemaTest.java:83-88` | The agent test reads the role table only. It does not cover an agent that holds `reader`. | Comes with B3: insert an answer for an `AGENT` principal and expect the refusal. |
+| L5 | `LibrarianSchemaTest.java:219` | The shred test calls `eraseDerived` directly. The real shred saga is not run. | s14-leakage v8 shreds a card through the API and checks the answer's text is gone and its hashes stay. |
+| L6 | `java/suci-llm/src/main/java/com/ash/suci/llm/LlmGateway.java:187` | The contract says delimiters are drawn at random per call. Replay must rebuild the prompt to the same `request_sha256`, and no column holds the delimiters. | Derive them from `answer_id` under a key, or record them in `params`. s14-librarian; fix the Javadoc. |
+| L7 | `java/suci-llm/src/main/java/com/ash/suci/llm/store/LlmBudgets.java:67,112` | `AnswerRequest.at` may be null (a Study Table), and `covering` then fails on `at.ltree()`. | See ruling 2: a null place reads the root row only. |
+| L8 | `LlmPolicies.java:148` | Turning ANSWER on at a node that itself holds an EXTRACT lock is accepted (only the parent is checked) and then never takes effect. | For ANSWER, refuse when `effective(c, node, purpose).lockedAt()` is present. |
+| L9 | `java/suci-app/src/main/java/com/ash/suci/app/tier3/Tier3Controller.java:205-222` | The audit target and the 403 sentence do not say which purpose was set. | Add the purpose to the audit target when it is ANSWER. |
+| L10 | `java/suci-app/src/main/resources/application.yaml:160` | It cites a LIMITS section "The Librarian" that does not exist. `librarian.expire` has no handler or schedule, and `LibrarianSettings` has no user yet. | s14-librarian writes the section and the work handler. |
+| L11 | `java/suci-app/src/main/resources/shell/sitemap.yaml:12,14,42,45` | Both pages lose `planned: S14` before either exists. | Fine if S14 merges as one batch. See ruling 5 for `/time-machine`. |
+
+### Answers to the checks
+
+- **Extract path.** EXTRACT payloads carry no `purpose` field, the EXTRACT store methods read EXTRACT rows only, and a card with no `usages` has the same canonical JSON. So they hash as before, by reading. Not held: the model gate (B2). Not proven by a pinned hash (L2).
+- **Append-only, forgotten once.** Yes. The trigger at `db/suci-schema.sql:2097-2120` allows only the three sealed columns to go to null, together, with `purged` and `purged_at`, once. Delete and truncate are refused. Passages are append-only. The test covers each refusal.
+- **Shred.** Yes. `librarian_forget` (`:2127`) is called from `PgEditionKeys.eraseDerived` (`PgEditionKeys.java:298`) in the shred's transaction. It forgets every answer given a passage of the card, used or not, and keeps every hash and the passage rows. Open: dead rows (L1).
+- **183 days.** Yes, in the function (`:2139`) and again in `LibrarianSettings`. The edge is untested (L3).
+- **ANSWER off and local.** Yes. No ANSWER row means off; an EXTRACT policy never turns it on; a lock of either purpose closes it. Local-only is held three times: a table CHECK, the store and the payload. `answer` refuses with POLICY and records nothing.
+- **Agents.** Not held (B3).
+- **Schema.** Edited in place at 0.26.0; no migration file. `SchemaFile.VERSION` matches.
+- **SQL.** No error found by reading. The fixtures match the tables' required columns.
+
+### Not verified
+
+- Nothing was compiled or run. B1 is certain; I found no other compile error, but the three test classes were read once only.
+- `suci-eval` and `suci-ui` were not read.
+
+### Rulings on the builder's points
+
+1. **The list of as-of doors: s14-asof writes it.** That lane built `AsOfScope` and touched every door, so it knows them. It goes in `docs/LIMITS.md` as a table: door, helper used, whether it takes an as-of place. Fable checks it at the gate, and leakage v8 takes its probes from it. The foundation lane is released from it.
+2. **Root budget: no root `CallNumber`.** It would reach into `Authority` and every door. Instead `llm.budget.set` with `"purpose": "ANSWER"` and no `node` means the installation; `BudgetSet.node` is null and the store writes `scope_path ''`. Proposing it needs `llm.manage` over every Library. A null `at` reads the root row only. With no root ANSWER row the Librarian refuses with POLICY: it fails closed. s14-librarian builds this, since it owns budgets.
+3. **Agent refusal: both lanes.** The foundation adds the insert trigger now (B3), so no answer can be recorded for a principal that is not a `USER`. s14-librarian refuses at the door before any search, audited as DENIED, and adds `answer_id` to `LlmCalls.Row`, the ANSWER card check in `ModelGate` and sealing.
+4. **Yes, key it.** HMAC-SHA-256 under a key derived from the key ring's master key (label `librarian-question`), with the key id beside it. The audit line carries the same MAC; §0 and §3 are to say "MAC" for the question. The response and answer hashes stay plain SHA-256: they are long text and the determinism check compares them. S11's `search.query` has the same weakness (`LibrarySearch.java:212`); it goes to S15 and into LIMITS.
+5. **Keep `/time-machine`.** The ticks API exists and the scrubber on each screen is never cut, so the page is a thin shell over them. It is cut only if it is not done when leakage and bench start; the same commit then puts `planned: S15` back in the sitemap.
