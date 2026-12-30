@@ -112,3 +112,68 @@ Read only: nothing was compiled or run. Paths are under `suci-server/`; line num
 3. **Agent refusal: both lanes.** The foundation adds the insert trigger now (B3), so no answer can be recorded for a principal that is not a `USER`. s14-librarian refuses at the door before any search, audited as DENIED, and adds `answer_id` to `LlmCalls.Row`, the ANSWER card check in `ModelGate` and sealing.
 4. **Yes, key it.** HMAC-SHA-256 under a key derived from the key ring's master key (label `librarian-question`), with the key id beside it. The audit line carries the same MAC; §0 and §3 are to say "MAC" for the question. The response and answer hashes stay plain SHA-256: they are long text and the determinism check compares them. S11's `search.query` has the same weakness (`LibrarySearch.java:212`); it goes to S15 and into LIMITS.
 5. **Keep `/time-machine`.** The ticks API exists and the scrubber on each screen is never cut, so the page is a thin shell over them. It is cut only if it is not done when leakage and bench start; the same commit then puts `planned: S15` back in the sitemap.
+
+## s14-librarian review
+
+Merge `0a0766e` and commit `3d8fa9c` on `s14-librarian` (diff from `s14-foundation`), against S14 Contract §1 to §3 and the two reviews above. Fable, 2026-12-30.
+Read only: nothing was compiled or run. Paths are under `suci-server/`; line numbers are at `3d8fa9c`.
+
+**Verdict: not ready to merge. Two BLOCKING items, both small.** The sprint rule holds by construction: the prompt is built only from the one `LibrarySearch` call's hits and the question, the model is local with no tools, and `AnswerCheck` is the grounding rule exactly. No certain compile error was found.
+
+### BLOCKING
+
+| # | Where | Finding | Fix |
+|---|---|---|---|
+| B1 | `java/suci-app/src/main/java/com/ash/suci/app/search/LibrarySearch.java:255` | The Librarian's inner search is audited as `search.query` with target `sha256:` + the plain SHA-256 of the query, and for `via=librarian` the query is the question. So the audit log keeps for good the plain hash that foundation B4 and ruling 4 removed. | Give `retrieve` the question's MAC and, for `via=librarian`, write `mac:<questionMac>` as the target (`Librarian.java:269` passes it). Test: no `audit_log` row holds the question's SHA-256. |
+| B2 | `java/suci-app/src/main/java/com/ash/suci/app/librarian/Librarian.java:713-726`, `java/suci-llm/src/main/java/com/ash/suci/llm/Gateway.java:265` | A replay does not check the ANSWER policy. `Gateway.prepare` checks none (the ask checks each passage at `Librarian.java:306`), so after ANSWER is turned off at a node a replay sends that node's passages to the model again. §0 says turning it off applies at once. | In `replayed`, answer CANNOT_REPLAY with one sentence unless `gateway.policies().effective(f.volume(), Purpose.ANSWER).enabled()` for every used passage. Test: ask, turn ANSWER off, replay. |
+
+### LATER
+
+| # | Where | Finding | Fix |
+|---|---|---|---|
+| L1 | `Librarian.java:475-479` | When another node records the same `askKey` first, the reader gets 409 "already used for another question", which is false for the same question, and the comment says they get that answer. | On `insert` false, load `byAskKey` and return through `again(...)`. |
+| L2 | `Librarian.java:201,223,581,728,741` | A `KeyException` (ring gone, or a ring that is not LOCAL) leaves the door through the general handler as a 400 with the ring's provider and reference in it, and with no audit line. | Catch it at the door: audit FAILED, answer one fixed sentence; in replay answer CANNOT_REPLAY. |
+| L3 | `Librarian.java:312-320` | The prompt cap skips a passage that does not fit and goes on to lower-ranked ones. §2 says the lowest-ranked are dropped. | Stop at the first allowed passage that does not fit. |
+| L4 | `Librarian.java:986-989` | "This errs high" is not true for text dense in digits or symbols. LIMITS already says "estimated". | Reword the Javadoc; the provider's own context limit is the bound. |
+| L5 | `Librarian.java:335-341` | The reader's daily check is read-then-call, not a reservation. With one question per reader per node the overshoot is one ask per extra node. | State it in LIMITS beside "Two nodes may each run one question". |
+| L6 | `Librarian.java:364-365` | `doc.root()` is not checked for null. The gateway validated the same text, so it should not happen, but it would be a 500 after a paid call with no record. | If null, result FAILED. |
+| L7 | `Librarian.java:694` | A replay whose model call failed is audited DENIED. | Audit FAILED when `gateway.answer` gave no response hash. |
+| L8 | `Librarian.java:412-425`, `java/suci-llm/src/main/java/com/ash/suci/llm/check/AnswerCheck.java:92-96` | The quote's offsets are UTF-16 units. Not checked that S11's `char=s,e` is the same unit. | Confirm against `Chunker`; convert if it counts code points. Test with a passage holding an astral character before the quote. |
+| L9 | `AnswerCheck.java:88-90` | A quote of 20 spaces, dots or table rules is verbatim and grounds nothing. The contract's rule allows it. | Rule owner's addition, before s14-exam: refuse a quote with fewer than 12 letters or digits. Add to §1. |
+| L10 | `Gateway.java:367` | The log line prints the provider failure's message. Every message is a fixed sentence today. | Log `f.last().kind()` instead, so a later provider cannot put text there. |
+| L11 | `java/suci-llm/src/main/java/com/ash/suci/llm/change/Payloads.java:127`, `Librarian.java:740` | An ANSWER budget may be set at a node; an ask charges those on the Shelf's home path, a replay (no place) only the root. §2 has the root row only. | Refuse an ANSWER budget that names a node until per-Shelf budgets exist. |
+| L12 | `java/suci-app/src/main/java/com/ash/suci/app/librarian/LibrarianExpiry.java:24` | Retention runs on a timer on every node, not as `work_queue` kind `librarian.expire` (§0). `SKIP LOCKED` makes it safe. | Accepted. Fix the words in §0 and the schema comment. |
+| L13 | `Librarian.java:585-586` | If the sealed answer cannot be opened, the re-read says ANSWERED with no sentence and no message; `answer_sha256` is never compared with what was opened. | Add one sentence, and check the hash. |
+| L14 | `java/suci-app/src/main/java/com/ash/suci/app/librarian/LibrarianController.java:61` | With `Accept: text/event-stream` an error may not be writable as JSON (406). | Declare `produces` for both types, or test a 404 with that header. |
+
+### Answers to the checks
+
+- **AnswerCheck is the grounding rule exactly.** Yes: at least one cite, each `p` in 1 to n, each quote 20 to 300 code points and found by `indexOf` in the passage as the model was given it; no folding, trimming or repair; a failing sentence is dropped whole and counted; none left or `unanswerable` is NO_SUPPORT with the fixed refusal. It reuses `OutputCheck.document`. L9 is an addition, not a fault.
+- **No passage or question text in logs or audit.** Held in the Librarian, the store, the crypto and the gateway: ids, counts, hashes and the MAC only; records print no text; `llm_calls` rows of an answer hold no text (the schema refuses it). Not held: B1.
+- **Hidden-Shelf 404.** Held. A hidden Shelf, a missing one, a malformed id, an agent and a person without `librarian.ask` all get "There is no shelf <id>." (`ShelfException.noShelf`'s words, as `ShelvesController.java:329`).
+- **Audit outcomes.** ALLOWED, DENIED or FAILED only (`Librarian.java:959-965`, `:694`).
+- **Errors.** Each is one sentence.
+- **Extract path.** Unweakened. `ModelGate.card(kind, sha)` still asks for EXTRACT; `covering` adds a term that is always true for a node; EXTRACT payloads still carry their node and no `purpose`; `OutputCheck.check` does the same checks through `document`; the default stub answer for Tier 3 is unchanged.
+- **MembershipSql merge.** Correct. All of s13's fences are kept (`cand`, `seen`, `chosen` MATERIALIZED, the `OFFSET 0` probes, the Shelf-keyed LATERAL `onPath`), and the only change is `ReaderSql.editionAsOf` in `seen` (`MembershipSql.java:136`), still one probe a candidate inside a materialized CTE. The plan probe `LeakageV7TimingTest.theMembersQueryHasOnePlanInBothWorldsAndReadsNoTableWhole` must be run again in the final test, since `editionAsOf` is a larger expression.
+- **Compile.** No certain error found. Every symbol I looked up exists with the signature used.
+
+### Not verified
+
+- Nothing was compiled or run. The three test classes were not read line by line.
+- `shelf_version > 0` (`db/suci-schema.sql:2047`) against `ShelfView.version()` for a Shelf with no rule version.
+- The development stand-in: it passes `asker`, but the insert trigger needs a `principals` row of kind `USER`.
+- That `models.lock` is checked for the ANSWER card as it is for Tier 3 (`ModelGate.answerCard` checks the APPROVED card and digest only).
+- That a null change scope needs `llm.manage` over every Library (`Tier3Controller.java:240` says the store checks).
+- Whether a ring's master key can change under the same `ring_id`. If it can, `question_key_id` must name the key, not the ring.
+
+### Rulings on the builder's points
+
+1. **Delimiter tag from the answer id, no key: agreed.** The id is drawn by the server (`UUID.randomUUID`) for each ask and is unknown when a passage is written; the tag is 64 bits and is stripped from the question and every passage anyway. Condition: an answer id is never taken from a caller.
+2. **`request_sha256` as an HMAC under the question key: agreed.** The prompt holds the question, so a plain hash would undo ruling 4. The same value is in `llm_calls`. §0 and §3 are to say "MAC" for it.
+3. **`response_enc` seals `{response, answer}`: agreed.** The served answer holds quotes, so it must be sealed and forgotten with the rest. `response_sha256` stays over the model's raw output.
+4. **A refusal before sending writes no `llm_calls` row, and a POLICY answer is recorded: agreed.** POLICY is a result in §0. LIMITS already says a retry needs a new `askKey`.
+5. **Daily tokens = today's `llm_calls` (UTC) plus ceil(bytes/3): agreed** as a check before the call. See L4 and L5.
+6. **A replay is charged to the root budget and the asker's daily tokens: agreed.** See L11.
+7. **Door order: agreed; a 429 reveals nothing.** Both 429s are decided before the Shelf is looked at and depend only on the caller's own running requests. The one 429 that can come later (search's four at once) follows a visible Shelf only, and a hidden Shelf still answers as a missing one.
+8. **HKDF in `MasterKey.derive`, KMS rings refuse: agreed for R3.** This release has no ring but LOCAL. For KMS later, do not ask the device to derive: wrap one random MAC key with the ring and store it. Until then it must fail cleanly (L2).
+9. **The shred hook is already done.** `librarian_forget` (`db/suci-schema.sql:2154`) sets the three sealed columns to null with `purged = 'SHREDDED'`, and `PgEditionKeys.eraseDerived` (`PgEditionKeys.java:298`) calls it in the shred's transaction; the vacuum request is there too. Nothing to build in this lane. What remains is foundation L5: leakage v8 shreds through the API and checks it.
