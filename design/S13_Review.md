@@ -95,3 +95,42 @@ Findings:
 10. LATER (S14, with ruling d). `ShelfMatcher.rematchMoved`. With the rematch row always written, every move makes the matcher take the shred fence alone and list every card under the node before it finds no version touches it. Fix: read the versions that touch the moved nodes first and return before the fence when there are none and no match of a moved card exists.
 
 Notes, no action: a refusal for a missing models folder now also waits 60 s (or `restart()`); the matcher holds the Shelf locks and the shared roots lock of what it recompiles until its batch commits, so a move waits for that batch; `llm-bundled.pid` of an older build is not looked for, right while S13 is unreleased.
+
+## s13-batch plan probe ruling
+
+Ruling (Fable, 2026-12-30) on `LeakageV7TimingTest.theMembersQueryHasOnePlanInBothWorldsAndReadsNoTableWhole`, red on s13-batch at 220c262. Read only: the commit, the probe and `MembershipSql`/`NodeScope` were read; nothing was built or run, and the two plans were not seen (no test output is kept in the worktree), so what is said of them rests on the builder's report.
+
+**1. A different plan shape is not a leak in itself; equal shape is the wrong thing to assert.** The reader sees time, never the plan. The two worlds differ in their statistics by design, so the planner may pick another node for the same read. What leaks is what a plan reads: rows whose number follows hidden content. Two cases, judged apart:
+
+- **stat, wing: not a finding.** Index Scan and Bitmap Heap Scan over the same index with the same Index Cond read the same index entries and the same heap rows.
+- **dyn: not settled, and may be a finding.** `read.sql("svi.path_ord")` is an OR of ranges, one for each subtree the reader holds. A BitmapOr is one index range per subtree: it starts from the reader's side. A single bitmap scan cannot carry that OR as its Index Cond in PostgreSQL 17, so it most likely reads by `(shelf_id, version)` alone and filters `path_ord` afterwards: every `shelf_volume_index` row of the Shelf version, hidden Volumes included. The timing gate passing at this size does not clear it; rule B below decides. Memoize is of no account.
+
+The probe must not shrink to "tables and indexes touched, no Seq Scan" either. That rule passes the bug 220c262 fixed (the right index, read 164 times, 500 hidden rows passed each time). The rule is: the key each read is bounded by, and the rows it reads.
+
+**2. The rule the probe asserts** (EXPLAIN (ANALYZE, BUFFERS), after the 20 warm runs, for dyn, stat and wing). `shape()` equality goes; the plans are still printed.
+
+- **A. Whole reads, each world** (as now, one table more). `WATCHED` = `shelf_matches`, `library_nodes`, `shelf_members`, `shelf_volume_index`. No Seq Scan of a watched table, no hashed SubPlan over one, no Hash or Hash Join whose hashed side scans one.
+- **B. Every read of a watched table is keyed from the reader's side, each world.** Each Index Scan, Index Only Scan and Bitmap Index Scan (each child of a BitmapOr or BitmapAnd by itself) on a watched table must name one of these indexes, with every listed column in its `Index Cond` (a column that appears only in `Filter` does not count):
+  - `shelf_volume_index_pkey`: `shelf_id`, `version`, `path_ord`.
+  - `shelf_members_shelf`: `shelf_id`.
+  - `shelf_members_shelf_closed`: `shelf_id`, `node_id`, `tx_to`.
+  - `shelf_members_shelf_closed_at`: `shelf_id`, `tx_to`.
+  - `shelf_members_node`, or any other index of `shelf_members`: a finding.
+  - `shelf_matches`: `shelf_id`, `version`, `card_id`.
+  - `library_nodes`: `node_id` or `ltree_path`.
+- **C. Same reads in both worlds.** The set of (table, index, columns in the Index Cond) taken from the scans of watched tables is equal in the two worlds. The node kind (Index Scan, Index Only Scan, Bitmap Heap Scan with Bitmap Index Scan, BitmapOr, BitmapAnd) is ignored, and so are Memoize, Materialize, Sort, Unique, HashAggregate, Result, Append, Subquery Scan and CTE Scan.
+- **D. Rows read, world 1 against world 0.** For each watched table, sum over its scan nodes `loops × (rows + Rows Removed by Filter + Rows Removed by Index Recheck)`. World 1 may exceed world 0 by no more than the stated residuals, written as constants in the test beside the plants: for stat and wing, one `shelf_members` row and one `library_nodes` row for each hidden INCLUDE row planted on that Shelf; for dyn, the one held-Edition Volume (one row each of `shelf_volume_index`, `library_nodes`, `shelf_matches`). Anything above is a finding and names the table and the two sums. PostgreSQL 17 prints `rows` as a rounded average for each loop, so D can miss under half a row a loop; A and B cover that case. Buffers stay recorded, not asserted.
+- Rename the test `theMembersQueryReadsByKeyFromTheReadersSideInBothWorlds`; its Javadoc states A to D.
+
+**What to do if a rule fails** (fix in `MembershipSql`, do not widen the rule):
+- B on `shelf_volume_index` (the dyn case): write the read as one LATERAL step for each range: `FROM (VALUES (lo, hi), …) r(lo, hi) CROSS JOIN LATERAL (SELECT svi.volume_node_id FROM shelf_volume_index svi WHERE svi.shelf_id = … AND svi.version = … AND svi.path_ord >= r.lo AND svi.path_ord < r.hi OFFSET 0) svi`, then join `library_nodes` by `node_id`. `NodeScope` gives the ranges as a list for this.
+- B on `shelf_members_node`, or a closed-row index without `tx_to` in the cond: the likely place is the `pin` subquery, the one member read still written with `(tx_to IS NULL OR tx_to > knownAt)` in one WHERE (`at()`). Write it as `onPath` and the INCLUDE branch are written: the open rows and the closed rows as two branches of UNION ALL, each behind OFFSET 0, then `ORDER BY tx_from DESC LIMIT 1`. Not seen in a plan; B shows whether it is needed.
+
+**3. 220c262: correct, accepted.**
+- The INCLUDE branch returns the same rows: the two inner joins became two LATERAL steps with the same conditions (`reaches` on the member node, the reader's scope and the paging bound on the Volume); `node_id` is the key, so the node step gives one row at most; `cand` still removes duplicates with UNION.
+- The indexes fit the reads: `(shelf_id, tx_to)` for the INCLUDE branch (`shelf_id =`, `tx_to >`), `(shelf_id, node_id, tx_to)` for `onPath` (`shelf_id =`, `node_id =`, `tx_to >`). Rows closed before `knownAt` are outside the index range in both: not read in the index, not fetched from the table. The LIMITS line says this correctly.
+- The schema edit in place at 0.25.0 is right while S13 is unreleased (item 11 above). `shelf_members_shelf_closed` keeps its name with other columns, so every database made from an earlier 0.25.0 must be rebuilt before the v7 run; nothing detects a stale one.
+- One sentence of the commit is an observation, not a guarantee: "the planner takes both closed-row indexes". Rule B makes it one. With `(shelf_id, tx_to)` beside it, the planner could still read the INCLUDE branch through `shelf_members_shelf_closed` with `tx_to` checked across every closed entry of the Shelf; B (which requires `node_id` in that index's cond) reports it.
+- LATER, no action now: two more indexes on `shelf_members` are paid at every member write; member writes are rare.
+
+**Order.** Change the probe to A–D in s13-batch, run `LeakageV7TimingTest` only. Green: merge. Red on B for dyn or for `pin`: apply the fix named above, run again, then merge. The quiet-machine gate run stays due before S18.
