@@ -600,3 +600,153 @@ At most two builders at once. `db/suci-schema.sql` has one editor (lane 1); `doc
 Order: lanes 1 and 2 together (no file in common), each merged on its affected classes and a Fable read. Lane 3 after both, so no probe is
 rewritten against a door that is still moving. Then `HoldRaceTest` ×3, the eight v11 families and v12 by class, and `leakage-v11.sh` once.
 `t1e`, `t6`, `t5`, `t1g` and `t8r` are judged in that run.
+
+## Lane 1/2 review and lane 3 instructions (Fable)
+
+Read from `git diff 89fe586 r3-fix-records` (b08688f, 9ea99c8) and `git diff 89fe586 r3-fix-doors` (3c606ac, 273d3a8, 7fea72c, 266fd69).
+Nothing was built or run. The two branches merge without conflict (`RecordsServerTest` is edited by both, in different places).
+
+### Verdict
+
+- **Lane 1 (`r3-fix-records`): merge as is.** F1, F5 (a), F8 (a) and F11 `t5`, `t1g`, `t8r`, `t8w`, `t8g` are built as ruled. No new leak found.
+- **Lane 2 (`r3-fix-doors`): one BLOCKING item (D1), then merge.** F2, F4, F6, F9 (stats) and F10 (410) are built as ruled.
+
+### Lane 1 findings
+
+None blocking. Two notes for lane 3, in its list below:
+- `PgShelves.audit` now stores `NULL` where a caller passed the detail `{}` (the `NULLIF`). Harmless; no probe should expect `{}`.
+- `dsar_places` is new. It holds ids and three counters, no text. The every-table sweeps must still pass with it present.
+
+### Lane 2 findings
+
+- **D1, BLOCKING, lane 2. `PUT /api/v1/lake/protection` refuses the retention office at a wall.** `LakeController.set` calls
+  `authority.require(who, "retention.manage", node)`, which since 273d3a8 answers 404 to a holder who does not see the node. That contradicts
+  r-offices, and before the lane the holder was let in. Fix: add `Authority.requireOffice(user, permission, node)`. It asks `holds`, `exists`
+  and `reachable` always, then: `if (node != null && (!there || (!seen && !holds))) NOT_FOUND "there is no node " + node`, then
+  `if (!holds) FORBIDDEN` with `require`'s sentence. `LakeController.set` is its only caller. Test (in `RecordsServerTest` or
+  `WallsServerTest`, whichever has a wall and a retention officer outside it): the officer sets a mode on a walled node and gets 200; a
+  caller without the right gets 404 with the sentence a missing node gives; the officer on a missing node gets 404.
+- **D2, not blocking, lane 2, in the same commit as D1. The single-acquisition doors.** `DockController.mine` lets an auditor read an
+  acquisition behind a wall, and lets the uploader read it after losing the Volume. Its view carries the steps, which count passages, and
+  an auditor can take the id from the audit log. Rule, every question asked always: look up `Refusals.idOrNil(id)`; `place` is the
+  acquisition's Volume or `Refusals.ABSENT`; ask `read`, `write`, `auditor`, `seen` as `recent` does; refuse with the one 404
+  "there is no such acquisition" unless `a != null && ((read && (own || write)) || (auditor && seen))`. This covers `one`, `events` and
+  `stream`.
+- **D3, not blocking, lane 2, same commit. `RolesController.end` names a hidden node.** For an assignment at a node the caller does not
+  see it answers 404 "there is no node <Call Number>", while a random id answers 404 "no current role assignment <id>": the two differ
+  and the first names the node. It was so before the lane for non-holders. Rule for a node role: ask `exists`, `reachable`,
+  `holds(role.assign, node)` and `holds(role.manage, null)` always. If the node is there and seen, `require` as now. If it is not there,
+  a holder of `role.manage` may end it. In every other case answer 404 "no current role assignment " + id.
+- **D4, note.** In `Tier3Controller.extract3` the 403, 409 and 429 refusals of an Edition the caller reads now name the id, not the DN. That
+  is what F4 asked for; keep it.
+
+### Answers to the builders
+
+Lane 1:
+- **L1-1.** Agreed. `DispositionController.list` asks `mayRead` before it parses `state`. No change.
+- **L1-2.** Accepted. With no node named there is no target to hide, so "holds the right at any node" is the right test: INVALID for such
+  a holder, the missing node's 404 for everyone else, agents included.
+- **L1-3.** Accepted. A null mode in the store means "not known" and is INVALID after the right. The door keeps sending APPROVED for an
+  absent or blank mode. No other production caller passes null.
+- **L1-4.** Accepted. A line written through a Shelf while the person's grant is live is marked, a write line too: marking more is the
+  safe side, and the reviewer of the grant sees it. Lane 3 adjusts `b4`'s count (item 5 below).
+- **L1-5.** Not caused by lane 1, and not shown to be a flake. The test runs none of the changed code: its owners are inserted by SQL
+  (`RippleWorld.owner`), it has no matter and no DSAR hit, and `card_holds` returns nothing with or without the F1 edit. The likely cause
+  is another test class writing Edition events to the same database while `matcher.follow()` ran, since both lanes tested at once; that is
+  a guess, because the failing assertion was not kept. Not blocking. Lane 3 runs `RippleTest` five times with nothing else on the database
+  (item 14). A failure there is reported with its assertion text and is a finding against main, to be ruled before the final test.
+
+Lane 2:
+- **L2-1.** It contradicts r-offices. Exempt it: D1.
+- **L2-2.** No node row is ever deleted (the schema says so at the Shelf index), so "no longer exists" does not arise from the Stacks. The
+  404 is right for a node not seen. Tighten the sentence and let `role.manage` end an assignment whose node is not there: D3.
+- **L2-3.** Accepted, both. The `edition.verify` DENIED line and the " extracts" suffix are written the same for the hidden, the missing
+  and the malformed id, with the id as asked. Lane 3 adds `verify` to the audit-line comparison.
+- **L2-4.** It must stop at the wall as the list does: D2.
+- **L2-5.** Right. A reader of the Volume without `content.write` gets the seen 403; only a caller who neither reads nor (as an auditor)
+  sees it gets the missing Volume's 404. Lane 3 runs the v3 suite's own tests to confirm `reads()`/`curates()` name every actor who holds
+  `content.read` there (item 14).
+
+### Lane 3 instructions
+
+One builder, on main after lane 1 and lane 2 (with D1 to D3) are merged. Files: `java/suci-app/src/test/java/com/ash/suci/app/leakage/*`,
+`HoldRaceTest`, `docs/LIMITS.md`. No production code, except where an item says so. Line numbers are those of `266fd69`. Every probe keeps
+`same(hidden, missing)` unless an item moves a caller to the live side; a live-side caller's answer must differ from the missing thing's and
+is swept for the word, title and figure canaries.
+
+1. **F3, `d1` (`LeakageV11DsarServerTest`).** `aud` and `kim` stay h/m on every `/api/v1/dsar…` door. On `GET /api/v1/erasures` and
+   `GET /api/v1/erasures/{id}` they are the live side. Their `POST /api/v1/erasures` stays the 404.
+   LIMITS: "**An erasure request is read by those who propose, approve, carry out or audit it**, walls notwithstanding: its Editions' Call
+   Numbers and numbers, never words."
+2. **F5 (b), `V11Doors`.** `Addressed` gains `boolean rightFirst`, true only for: break-glass request, `retention binding`,
+   `retention event record`, workflow bind, volume owner set. In `judge`, the line "the hidden thing answered 400, not the missing thing's
+   404" (line 523) is added only when `a.rightFirst()`. `same(hm, mm)` stays for every door.
+   Add malformed requests for the lane 1 doors, each with `rightFirst`: break-glass `{}` and mode `SOON`; walls open `{}`; wall nodes add
+   `{}`; insiders with both person and group; crossings with no length; retention binding with schedule `nope`; owner set with both.
+3. **F6 and r-offices, live sides.** On `retention binding`, `retention events`, `retention event record` and `ripple`, a caller who holds
+   the door's permission (`retention.manage`; `retention.manage` or `audit.read`; `ripple.oversee`) is the live side; `sys` and `nora`
+   included. Everyone else stays h/m. After D1, add `lake protection set` (`PUT /api/v1/lake/protection`, mode `INHERIT`) as an addressed
+   NODE door with the same split, and drop its line from the excluded map (line 645).
+   LIMITS (`leakage-v11:r-offices`): "**Records and oversight offices work by place across walls.** Holders of `retention.manage`,
+   `hold.manage`, `keys.manage`, `erasure.propose`, `dsar.manage`, `audit.read`, `ripple.oversee` and `wall.manage` are shown the Call
+   Numbers, Edition numbers, ids, dates and retention events of walled Editions on their own doors, and may set a walled node's lake
+   protection; never a title, file name, passage, fact or reason."
+   New expectations from lane 2, as h/m for every caller outside the wall, holders included: `dock acquisitions` (the auditor too),
+   `roles at`, move as source and as target, add under, admin directory, `verify` (the auditor too). Where `verify` answers an auditor
+   who sees the Volume, assert the answer has no `manifest`.
+4. **F7, `b1` (`LeakageV11BreakGlassServerTest`).** Under the grant, each door of `WRITES` answers `greg` with the status and sentence it
+   answers `rita`; no ALLOWED line is written for it; the Edition, node and hold counts are unchanged. Remove the comparison with the
+   answer before the grant.
+5. **F8 (b), `b4`.** Take the count of the grant's marked lines before `b4`'s own reads and compare the difference. Shelf lines now
+   count: every ALLOWED line `greg` writes through a Shelf in `b4`, reads and writes, is expected in the difference. `unmarked` (line
+   261) treats an unmarked ALLOWED Shelf line as a finding.
+6. **F9, `w2` and `w9` (`LeakageV11WallServerTest`).** `w9` judges `rita`, `cora` and `adam`; `nora` and `sys` join `aud` on the live
+   side. In `w2`, `admin audit` and `admin audit privileged` for a holder of `audit.read` are recorded as `r-audit` with the line counts
+   that differ, and swept for word, title and reason canaries, which stay findings. `lake audit` is recorded under `r-totals`.
+   Add to `w2` or the search family: the stats proposal's answer has neither `passages` nor `words`.
+   LIMITS (`leakage-v11:r-audit`): "**The audit log is not walled.** A holder of `audit.read` reads every line, those of reads and
+   changes inside a wall included: who, when, Call Numbers, Edition numbers and ids; never text, titles or reasons."
+   LIMITS (`leakage-v11:r-totals`, line 666): add `GET /api/v1/lake/audit`; end the line "An administrator without content rights sees
+   them: they count rows, not places."
+7. **F10 (`LeakageV11ErasureServerTest`).**
+   - `e1`: for `cora`, `/content`, `/tables`, `/tables/1`, `/extracts` and `POST …/extract3` each give 410 with the same `detail`. Add
+     `rita`: each door h/m against a random card, audit lines compared.
+   - `e2`: replace the `rdf_graphs` row check. Assert no quad with `tx_to IS NULL` stands in a graph of the card, and every `rdf_graphs`
+     row of the card has `dropped_at` set.
+   - `e6`: as `rita`, the Editions list, the as-of list, ticks and the diff do not show the shredded Edition. For `cora`, assert only
+     that no content door opens it.
+   - LIMITS: "**A shredded Edition's card stays in its curators' list**, with its number, dates, content hash and signed manifest (which
+     holds the file name); readers, the Time Machine, ticks and diffs do not show it, and the certificate carries none of these."
+8. **F12, `d6`.** Sample state, hits, state. Judge only samples whose two states agree; a run with no agreeing sample is an ERROR of
+   the probe.
+9. **`w7`.** In `V11Bank`, `otto` also holds `curator` at `cn=Limits`. After W1 is open: Procedure's quoting Edition is published
+   through the Dock first; then `otto` publishes a new Edition of Limits through the Dock that changes the quoted figure (the recipe of
+   `S17CorrectnessServerTest`'s Test Strategy case). `w7` judges that run. No edge with `withheld = 0` is an ERROR, not CLEAN.
+   With that acquisition's id, add `w7a`: `aud`, `nora` and `rita` ask `GET /api/v1/acquisitions/{id}` and `…/events` against a random
+   id, h/m (it needs D2).
+10. **F2 and the status assertions.** A grep for `>= 400` and `!= 200` in the v11, v12 and S17 classes finds 20 lines. Change those
+    where a refusal is the expected result, so that a 500 cannot pass:
+    - `LeakageV11HoldServerTest:518` (`h3`): 409 and "Refused: under legal hold." word for word;
+    - `LeakageV11HoldServerTest:544`: the status and sentence the release door gives the proposer; read the door and name both;
+    - `LeakageV11WallServerTest:502` already names 404; leave it.
+    The other 17 expect 200 and report anything else, a 500 included, so they stay. Grep also for `/ 100`, `< 500`, `is4xx` and
+    `isClientError` in the same classes and name the status wherever one judges a refusal.
+11. **F4 lines in the suite.** Wherever a probe compares or expects DENIED audit targets of the Edition doors, the target is
+    `"edition " + id as asked` plus the door's suffix (`""`, ` extracts`, ` tables`, ` via MCP`); for Tier 3 the action is `llm.extract3`;
+    for verify the action is `edition.verify`. No DENIED line may hold an Edition DN: add that as one sweep over `audit_log` at the end
+    of the wall and break-glass families (`outcome = 'DENIED' AND target LIKE 'v=%'` gives no row).
+12. **Judgement calls.** In `b0` and `b5`, add back `editions`, `catalog editions`, `diff` and `ticks`, h/m against `cn=Nope`.
+    LIMITS: "**The Stacks show a node's name to whoever holds a role at, above or below it**, so a platform role sees the name of every
+    node no wall hides; titles and text are shown only where they read."
+13. **LIMITS, timing lines.** Remove `leakage-v11:t1g` (line 623) and `leakage-v11:t8r` (line 679), which say "not located". `t8w`
+    (627) and `t8g` (631) were fixed by lane 1 too: remove them if the shared run is clean. If a shared run leaves any of the four
+    one-sided again, put the line back naming the lane 1 fix (b08688f or 9ea99c8) in place of "not located". `t1e`, `t6` and `t5` are
+    timed in the same run.
+14. **Runs, in this order, with nothing else on the database.**
+    - `RippleTest` five times (L1-5); report any failure with its assertion text.
+    - The v3 suite's tests in `suci-eval` (`LeakageSuite.dock()`, L2-5).
+    - `HoldRaceTest` three times, 150 of 150.
+    - The eight v11 families and v12, by class.
+    - `leakage-v11.sh` once.
+15. **Not for lane 3.** Do not weaken a probe to make it pass. A door that still tells the hidden thing from the missing one after
+    these edits is a finding: stop and bring it back with the two answers and their audit lines.
