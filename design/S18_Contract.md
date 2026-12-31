@@ -68,7 +68,7 @@ One command, `pilot.sh` and `pilot.cmd`, with `install`, `seed`, `check` and `re
 | Aisha | curator | the Library | the Hold Shelf, Shelves, the review step |
 | Daniel | compliance-officer | platform | holds, approvals, the break-glass review, `ripple.oversee` |
 | Elena | admin | `o=Bank` | people, roles, walls; no content |
-| Nadia | privacy-officer | platform | a DSAR case |
+| Nadia | privacy-officer (platform), reader (Market Risk) | platform; Market Risk | a DSAR case: the subject Dana Quill in the kit's three limit sheets, two she reads, one sent to its owner |
 | Karl | key-custodian | platform | a destruction and its certificate |
 | Vera | model-validator | platform | cards and exam reports |
 | Omar | auditor | platform | the audit log, certificates |
