@@ -115,7 +115,7 @@ S15 is forecast to close at 0.27.0, so S16 is forecast to be **0.28.0**. The fou
 
 Controls of the obligations graph and Answer Receipts are R4 and S19.
 
-**The boundary rule.** An edge from a dependent to the source counts only when the dependent's owner, or failing an owner at least one holder of `content.curate` there, can read the new Edition of the source now.
+**The boundary rule.** An edge from a dependent to the source counts only when the dependent's owner, or failing an owner at least one holder of `content.curate` there, can read the new Edition of the source now. A holder of `system-admin` does not count as such a curator: its reach is privileged, not a duty to curate.
 - Counted edges become tasks (kinds `ripple.quote`, `ripple.citation`, `ripple.pin`), each about the dependent document, each with references to the diff items behind it.
 - Edges that do not count are **not stored**. `ripple_runs.withheld` keeps their number, and only `ripple.oversee` reads it.
 - **The publisher** sees, on the Edition's page, the dependents they can read themselves, by the ordinary read of `tasks` cut to their scope. No total, no "and N more", no finished time.
