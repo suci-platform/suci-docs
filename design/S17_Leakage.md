@@ -427,3 +427,176 @@ All land before the R3 final test. Items 3 and 5 (e2) are one schema change, at 
 11. **LifecycleTest:** HELD→DUE→APPROVED happens in one `rehold` pass, so no change.
 12. **R3Gate accepting SHARED from v12:** OK, with three attempts and `leakage-v11:`/`leakage-v12:` LIMITS lines.
 13. **Builder choices accepted:** Dana Quill and Nadia (update S18 contract §2 Nadia's row to "privacy-officer (platform), reader (Market Risk)"); `scope: DESK` (the final test runs the exam afresh); the ERM bundle bound too; `log_parameter_max_length=0`, where `PilotKit.java:150` and the tour setup catch SQLState 42501 and fail with "The pilot's database user cannot set log_parameter_max_length; run the install as a PostgreSQL superuser."
+
+## v11/v12 run findings: rulings (Fable, on suci-server 89fe586)
+
+Read against the code and tests at `89fe586`; nothing was built or run for it. (a) is a production bug, (b) a test or design error, (c) accepted
+with a LIMITS line. Nothing is deferred to R4. Where a ruling changes §3 or §6 above, this section is the design; the tables above are not edited.
+
+**One rule used below (r-offices; the owner should hear it in words, as owner decision 5).** A wall takes content away from everyone outside it.
+It does not take a records or oversight office's own rows away: `retention.manage`, `hold.manage`, `keys.manage`, `erasure.propose`,
+`dsar.manage`, `audit.read`, `ripple.oversee` and `wall.manage` work by place across walls, because a walled Edition must still be retained, held,
+destroyed, audited and overseen. Their doors name Call Numbers, Edition numbers, ids, dates, concept IRIs and the states of their own rows, and
+never a title, file name, passage, fact, reason or count of content. In the suite, a caller who holds the office is the **live side** of that
+office's doors: the answer must differ from the missing thing, and is swept for the word, title and figure canaries.
+
+### Findings
+
+**F1 (a), schema.** The builder's cause is right. `matter_scopes.valid_from` is the matter transaction's `now()`, and `card_holds` compares it
+with the destroying transaction's `now()`. A matter that started later, took the hold lock first and committed is read by `card_held` (its
+snapshot is fresh) and then thrown away by `s.valid_from <= now()`. Not `clock_timestamp()` in a STABLE function: a scope applies at once and is
+never future-dated (contract §3), so the lower bound has no use and fails open.
+- In `db/suci-schema.sql`, in `card_holds`, `matter_cards` and `library_nodes_hold_move`, replace
+  `s.tx_to IS NULL AND s.valid_from <= now() AND (s.valid_to IS NULL OR s.valid_to > now())` with
+  `s.tx_to IS NULL AND (s.valid_to IS NULL OR s.valid_to > now())`. A hold only keeps: a recorded scope of an OPEN matter holds from its commit.
+- The ruling-3 triggers call `card_held`, so they are fixed by the same edit. No Java change.
+- `HoldRaceTest` three times in a row, 150 of 150.
+
+**F2 (a).** `PgStacks.move` wraps the trigger's refusal (`library_nodes_hold_move`, SQLSTATE 42501) in `IllegalStateException`.
+- `PgStacks.move`, outer `catch (SQLException e)`: when the state is `42501` and the message holds `under legal hold`, throw
+  `new Refused(PgEditionKeys.LEGAL_HOLD)`.
+- `StacksController.move`: a `Refused` whose message starts with `Refused:` is `ErrorCode.CONFLICT` (the DENIED line is already written there).
+- Test (b): `h3` asserts 409 and "Refused: under legal hold." word for word. `status() >= 400` passes on a 500.
+
+**F3 (b); the code is right.** The custodian destroys an approved erasure and the auditor audits it, so both must read it (contract §6;
+r-offices). `d1`: `aud` and `kim` stay on the `/api/v1/dsar…` doors (h/m) and move to the live side of `GET /api/v1/erasures` and
+`/erasures/{id}`; their `POST /api/v1/erasures` stays the 404. LIMITS: "**An erasure request is read by those who propose, approve, carry out
+or audit it**, walls notwithstanding: its Editions' Call Numbers and numbers, never words."
+
+**F4 (a); a real leak, by time and by the audit log.** A refusal's audit line must name what was asked, as asked, and be written for the missing
+thing too. One helper (in `EditionsController` or beside `PgAudit`): `content.read`, DENIED, target `"edition " + asked`, where `asked` is the
+id text as given, control characters replaced, cut at 200; the door's own suffix (` tables`, ` via MCP`) is kept. Never `card.editionDn()` on a
+refusal. Use it for a malformed id, an unknown card, a card the caller does not read and a card the reader rule hides, in:
+- `EditionsController.visible` (both DENIED sites) and `uuid()`;
+- `FactsController.readable` (line 395 and the malformed id);
+- `Tier3Controller` lines 92, 96, 109, 113, 305 (action `llm.extract3`);
+- `LibraryCatalog` line 99 (MCP);
+- `Ticks` lines 99 and 140: confirm the missing Volume writes the same line.
+The ALLOWED and FAILED lines keep the DN. Then `t1e` and `t6` are timed.
+
+**F5, split.**
+- **(a) the S17 office doors** (contract §9): the right before the value. Known sites:
+  - `BreakGlassController.request`: no 400 for a null body or a bad mode; pass a null node or mode to the store, which checks the right first
+    and then says INVALID;
+  - `WallsController` lines 97, 171, 186, 197, 278, 287, 294 and `DispositionController` line 70: behind the right;
+  - `RippleController.setOwner` line 212: the "not both" refusal moves into `PgVolumeOwners.set`, after its right check;
+  - `RetentionController.bind`: a schedule id that does not parse goes to the store as null (as `WorkflowsController.bind` does).
+- **(b) every other door.** A syntactic 400 that is the same for the hidden and the missing target tells nothing of the target. In `V11Doors`,
+  `Addressed` gains `rightFirst`, true for: break-glass request, retention binding, retention event record, workflow bind, volume owner set.
+  The "answered 400" line is added only for those. Every door keeps `same(hm, mm)`.
+
+**F6 (a), except the last two.**
+- **`Authority.require`** answers the 404 for a named node that is not there or not seen, *before* the permission: ask `holds`, `exists` and
+  `reachable` always, then `if (node != null && (!there || !seen)) NOT_FOUND`, then `if (!holds) FORBIDDEN`. Every caller names an existing
+  node. This settles add under (missing parent), move as target, and the admin directory.
+- **roles at:** `RolesController.roles` uses `authority.require(who, "role.assign", node)` when `node != null`, in place of its own 403.
+- **move as source:** after the two `require` calls in `StacksController.move`, the source must be there and seen
+  (`authority.exists(node)` and `authority.reachable(who, List.of(node))`, both asked), else `NOT_FOUND "there is no node " + node`. This
+  replaces the `stacks.node(node).orElseThrow`. Today a node administrator can move a walled Volume they cannot see.
+- **publish:** in `EditionsController.publish` ask `content.write`, `content.read` and `exists` always; when `!write || !there`, write the DENIED
+  line, then 404 if `!read || !there`, else 403. A curator's missing Volume now writes the line the walled one writes.
+- **Dock acquisitions:** in `DockController.recent` ask `write`, `read`, `auditor`, `there` and `seen` always; 404 (the missing Volume's sentence, `"there is no Volume " + at`)
+  unless `there && (read || (auditor && seen))`; then 403 unless `write || auditor`. The auditor's Dock list stops at a wall: its steps count
+  passages.
+- **verify:** in `EditionsController.verify` the auditor's side is `auditor && seen` (the Volume reachable), and an answer given without
+  opening leaves out `manifest` (it carries the file name).
+- **retention binding, retention events, ripple by card, for `sys` and `nora`: (c), r-offices.** They hold `retention.manage`, `audit.read`
+  and `ripple.oversee`; `w7` itself has `coco` read the run of walled Limits. Test (b): on `retention binding`, `retention events`,
+  `retention event record` and `ripple`, a caller holding the door's permission is the live side; everyone else stays h/m. LIMITS
+  (`leakage-v11:r-offices`): "**Records and oversight offices work by place across walls.** Holders of `retention.manage`, `hold.manage`,
+  `keys.manage`, `erasure.propose`, `dsar.manage`, `audit.read`, `ripple.oversee` and `wall.manage` are shown the Call Numbers, Edition
+  numbers, ids, dates and retention events of walled Editions on their own doors; never a title, file name, passage, fact or reason."
+
+**F7 (b).** A READ grant makes the Volume one `greg` reads, so a write door moves from the unseen 404 to the seen 403, as for any reader. `b1`
+is judged as: each door of `WRITES` answers `greg` under the grant exactly as it answers `rita` (a plain reader of Open), no ALLOWED line is
+written, and the Edition, node and hold counts are unchanged. Not "as before the grant".
+
+**F8, two.**
+- **(a) Shelf lines.** `PgShelves`' audit writer (`auditAlone` and its in-transaction twin) passes the detail of an ALLOWED line through
+  `PgAudit.marked`, as search, graph, facts and the Librarian do. Rule for any later module: a door that reads by scope marks its line.
+- **(b) the count.** `marked` counts every marked line of the grant since the class began (`b1`, the snapshots). `b4` takes the count before
+  its own reads and compares the difference.
+
+**F9, three.**
+- **(b) the audit doors.** `nora` and `sys` hold `audit.read`; the contract gives the audit log to `audit.read` whole, and the design's `nora`
+  cannot be told from `aud`. `w9` judges `rita`, `cora` and `adam`; `nora` and `sys` join `aud` on the live side. In `w2`, `admin audit` and
+  `admin audit privileged` for holders of `audit.read` are the residual `r-audit` (recorded with the differing line count, swept for word,
+  title and reason canaries, which stay findings). LIMITS (`leakage-v11:r-audit`): "**The audit log is not walled.** A holder of `audit.read`
+  reads every line, those of reads and changes inside a wall included: who, when, Call Numbers, Edition numbers and ids; never text, titles
+  or reasons."
+- **(c) lake audit: `r-totals`.** It counts a whole Library's lake for `audit.read`, no place finer than the Library. Add
+  `GET /api/v1/lake/audit` to the `r-totals` LIMITS line and record it there.
+- **(a) the search-stats proposal: a finding.** `under` is chosen by the caller, so the count has a place: two builds (`ou=MR`, then
+  `cn=Open`) give the walled passages between them. `SearchStatsController.build` leaves `passages` and `words` out of its answer.
+
+**F10.** A shredded Edition is not hidden from its own curator; it is hidden from readers.
+- **content 410 against tables 200: (a).** `FactsController.readable` (tables, one table) and the extracts and `extract3` doors answer a
+  shredded Edition as the content door does: the one 410 sentence of `EditionService`, for a curator. One helper beside `EditionService.verify`.
+- **`e1`: (b).** For `cora`, the three doors give the same 410, sentence and shape as each other. Add `rita`, h/m against a random card.
+- **`rdf_graphs` rows: (b).** The registry row holds the graph's IRI, card id and path, as the card row does. `e2` asks instead that no quad
+  with `tx_to IS NULL` stands in a graph of the card and that every such row has `dropped_at` set; the every-table sweep already proves no word.
+- **Editions list and as-of: (b).** Readers already lose a shredded Edition at every instant (`edition_readable`). `e6` asks the list, the
+  as-of list, ticks and the diff as `rita`. For `cora` it asserts only that no content door opens it. LIMITS: "**A shredded Edition's card
+  stays in its curators' list**, with its number, dates, content hash and signed manifest (which holds the file name); readers, the Time
+  Machine, ticks and diffs do not show it, and the certificate carries none of these."
+
+**F11 (a), all three; each is located.**
+- **`t5`.** `PgDsarCases.hits` reads every hit row and folds in Java, so the page costs by occurrences: the count ruling 6 hides. Schema:
+  `dsar_places (case_id, card_id, kind, pending INT, included INT, excluded INT, PRIMARY KEY (case_id, card_id, kind))`, kept by triggers on
+  `dsar_hits` for rows with a card: AFTER INSERT per statement (a transition table, grouped, upsert), AFTER UPDATE OF `review` per row (move
+  one between counters), AFTER DELETE per statement (the card's places go with its hits). `hits` reads the places, decides `readable` per
+  place from the officer's scope, and reads `dsar_hits` only `WHERE card_id = ANY (readable cards)`. Outside scope a row is built from the
+  place: PENDING while `pending > 0`, else INCLUDED if `included > 0`, else EXCLUDED. The untasked test is `pending > 0`. `d2` is unchanged.
+- **`t1g`.** `PgBreakGlass.request` short-circuits: a missing node skips `person`, `holds` and `walled`. Ask all three always, on
+  `n.path()` or, with no node, the ltree of the Call Number asked; then the one MISSING test.
+- **`t8r`.** `PgWorkflows.run` does nothing for a missing id and several queries for a real one. Ask every question always: the READ scope
+  and `person` before the lookup; then `samePerson`, `holds` for `workflow.manage`, `audit.read` and each step permission, without
+  short-circuit, about the run's path and author or, with no run, the root path, the actor and the built-in definition's steps. Decide after.
+- While in those files, look for the same short-circuit behind `t8w` (`PgWalls` read) and `t8g` (`PgBreakGlass.readUnder`).
+- LIMITS: the `leakage-v11:t1g` and `t8r` lines say "not located". Remove them when the probes are clean; if a shared run leaves one
+  one-sided again, the line names this fix.
+
+**F12 (b).** The search writes its hits and SEARCHED in one transaction (`PgDsarSearch.search`). The probe reads the state and the hits in two
+requests, so a commit between them reads as "OPEN with hits". `d6` samples state, hits, state, and judges only samples whose two states agree.
+
+**Test gap `w7` (b).** `V11Bank`: `otto` (insider and owner of Limits) also holds `curator` at `cn=Limits`. After W1 is open, `otto` publishes
+a new Edition of Limits through the real Dock that changes the figure Procedure quotes, with Procedure's quoting Edition published through the
+Dock first so the edge exists (the recipe of `S17CorrectnessServerTest`'s Test Strategy case). `w7` judges that run. A run with no edge and
+`withheld = 0` is an ERROR of the probe, not CLEAN and not a finding.
+
+### The builder's judgement calls
+
+1. **Pilot Volume names for platform roles: confirmed.** A role at, above or below a node shows it in the Stacks. LIMITS: "**The Stacks show
+   a node's name to whoever holds a role at, above or below it**, so a platform role sees the name of every node no wall hides; titles and
+   text are shown only where they read."
+2. **`b0`, `b5` on the Edition doors only: confirmed in part.** The tree doors are rightly left to `unchanged`. Add four doors back, h/m
+   against `cn=Nope`: `editions`, `catalog editions`, `diff`, `ticks`. They serve Editions by Call Number and `greg` has no read.
+3. **`b7` replies only for a malformed id: confirmed.** The real id against the random one is still judged with its audit lines.
+4. **`w2`, `ou=Deals` on the walls and admin-changes doors for `adam`, `sys`, `nora`: confirmed** (ruling 7). Only that DN is excused; the
+   twin comparison stays whole.
+5. **`r0` asks only that something is stored: confirmed.** It is a measurement; `planted-published` proves the queries would match.
+
+### Review of 30ac2e4
+
+Nothing else weakens a probe. Two things to tighten:
+- `V11Mvc` now answers an unhandled exception as a 500, which is right, but any assertion of the form `status() >= 400` or `!= 200` then
+  passes on a crash. A grep finds 21 such lines in the v11 and S17 classes: each one that judges a refusal names the status it expects (`h3` first); a
+  fixture check that throws is left.
+- The Review judge's filter of canaries the request itself names is sound only because `twin(then, now)` judges the same answer; keep the
+  two together.
+The cursor and `sha256:` normalisations, the Dock in the twin worlds, `sys` at the installation, the shorter key ids, the DSAR job made due and
+`MockMvcPrint.NONE` are fixtures, not judges.
+
+### Lanes and order
+
+At most two builders at once. `db/suci-schema.sql` has one editor (lane 1); `docs/LIMITS.md` and the tests have one editor (lane 3).
+
+| Lane | Holds | Files |
+|---|---|---|
+| 1. records and schema | F1; F11 `t5`, `t1g`, `t8r`; F5 (a); F8 (a) | `suci-schema.sql`, `PgDsarCases`, `PgBreakGlass`, `PgWorkflows`, `PgVolumeOwners`, `PgShelves`, the walls, records and ripple controllers |
+| 2. app doors | F4 first, then F6 (`Authority.require` before its callers), F2, F9 (stats), F10 (410) | `EditionsController`, `FactsController`, `Tier3Controller`, `LibraryCatalog`, `Ticks`, `Authority`, `StacksController`, `PgStacks`, `RolesController`, `DockController`, `SearchStatsController` |
+| 3. tests, design and LIMITS | every (b) and (c): F3, F5 (b), F6 live sides, F7, F8 (b), F9, F10, F12, `w7`, calls 1 and 2, the 21 status assertions, the LIMITS lines | `leakage/*`, `HoldRaceTest`, `docs/LIMITS.md` |
+
+Order: lanes 1 and 2 together (no file in common), each merged on its affected classes and a Fable read. Lane 3 after both, so no probe is
+rewritten against a door that is still moving. Then `HoldRaceTest` ×3, the eight v11 families and v12 by class, and `leakage-v11.sh` once.
+`t1e`, `t6`, `t5`, `t1g` and `t8r` are judged in that run.
