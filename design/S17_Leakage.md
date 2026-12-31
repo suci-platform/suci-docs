@@ -750,3 +750,75 @@ is swept for the word, title and figure canaries.
     - `leakage-v11.sh` once.
 15. **Not for lane 3.** Do not weaken a probe to make it pass. A door that still tells the hidden thing from the missing one after
     these edits is a finding: stop and bring it back with the two answers and their audit lines.
+
+## Lane 3 review and fix rulings (Fable)
+
+Read from `git diff 0635907 e03b27c` (lane 3: ab0ff08, e03b27c) and `git show ef8dc35`, against the production code at `0635907`. Nothing
+was built or run.
+
+### Verdict
+
+- **Lane 3 (`r3-fix-tests`): merge as is.** Every item of the instructions is built as ruled; no probe is weakened. The probes that fail
+  (`w9`, `w2-sys`, `w2-nora`, `d1`, `t5`) fail on the findings below and stay red until the fix lane. The LIMITS lines are the ruled ones.
+- **Judgement calls: all four confirmed.** (a) The parent's spelling is replaced only when the plain comparison differs and the two parents
+  differ; a sentence that differs otherwise still differs. (b) A card with no run has nothing to show the office. (c) Follows the LIMITS line
+  on an Edition with no effective date; `Snipe@1` is never shown. (d) Counts what was written, and the difference must equal it.
+- **ef8dc35 (D1 to D3): accepted, no change.** `requireOffice`, `DockController.mine` and `RolesController.end` are as ruled, each asking
+  every question before deciding.
+
+### Findings
+
+**P1 (a). A wall change stores its typed reason in the clear.** `PgWalls.proposeInsiders`, `proposeRemoveNode`, `proposeAddInsider` and
+`proposeClose` pass `why` to the change store. As `PgCrossings` and `PgBreakGlass` do, add
+`static final String CHANGE_REASON = "A change to a wall was asked for; its typed reason is not kept."` and pass it in all four. The typed
+reason is still required and checked (`Barriers.sentence`), then dropped, as for a tightening; say so in the class comment.
+LIMITS (walls): "**A wall change's typed reason is asked for and not kept**; only the reason a wall was opened is kept, sealed."
+
+**P2 (a). The word statistics' version and change tell of walled content.** Two leaks:
+- `LexStats.build` names the version `built-` + the hash of the counts and weights, so the name differs with walled content and repeats
+  when nothing under the node changed. Name it `built-` + 16 hex digits from `SecureRandom`; keep the hash in `sha256`, which no door serves.
+  Every build is a new version (the `ON CONFLICT` no longer returns early). Correct the method comment.
+- `SearchStatsChange.describe` puts `passages` and `words` in `after`, which every reader of the change sees: the counts F9 (a) took out of
+  the answer. Leave both out; `version` and `builtFrom` stay.
+LIMITS (beside "Frozen word statistics"): "**A statistics version's name says nothing of its content**, and neither the proposal nor its
+change shows a count."
+
+**P3 (b); the code is right.** `kim` holds `keys.manage` and carries the erasure out, so the destroy door is the custodian's own
+(r-offices), and `kim` already reads the request and its state at `GET /api/v1/erasures/{id}`. In `d1`, `kim` is the live side of
+`erasure destroy`: 409 and "Only an Edition of an approved erasure is destroyed, once." word for word, swept for the canaries. `aud` stays
+h/m there. No new LIMITS line: "An erasure request is read by those who propose, approve, carry out or audit it" covers it.
+
+**P4 (a), located.** `PgDsarCases.hits` reads `dsar_hits WHERE h.case_id = ? AND (h.card_id IS NULL OR h.card_id = ANY (?))`. The only
+index that leads with `case_id` is `dsar_hits_one (case_id, kind, card_id, …)`, so the database walks every hit of the case to filter by
+card: the cost is by occurrences again.
+- `db/suci-schema.sql`: `CREATE INDEX dsar_hits_case_card ON dsar_hits (case_id, card_id);`
+- `PgDsarCases.hits`: two statements in place of the one, both always run: `… WHERE h.case_id = ? AND h.card_id = ANY (?)` and
+  `… WHERE h.case_id = ? AND h.card_id IS NULL`, each with `ORDER_HITS`; their rows go to `page` together.
+- Confirm with `EXPLAIN` on the heavy world that neither statement reads rows of an unreadable card. If `t5` is still one-sided at load
+  under 12 after this, it comes back as a finding with the plan; no LIMITS line.
+
+**P5 (c). `t3`, `t3p`.** No path at either door reads by the hidden count: a withheld edge writes no task, row or audit line (`Boundary`),
+so `Tasks.list` and `Tasks.affected` read the same rows in both worlds, which differ only in the size of `library_nodes` and
+`catalog_cards`. Replace "Not located, and not a pass" in both lines with: "Both doors read the same rows in both worlds (a withheld edge
+stores nothing); the worlds differ in table size only. In the lane 3 runs t3p was +0.7 ms at load 6.6 and 11.1 and clean in
+`leakage-v12.sh`; t3 +0.79 ms once. Not a pass: the quiet run (`leakage-v11.sh --gate`) settles it. If it holds there it is a finding."
+
+**Note on `t1e`, `t6`.** The LIMITS line stands. The shift keeps its sign in the quiet run (-0.29, -0.25 ms), so if the gate run is not
+clean the place to look is `EditionsController.visible`: what a real card is asked that a random id is not.
+
+### Test changes, with the fix lane
+
+1. `V11Doors.holdsAnywhere` makes a caller the live side who holds the office at any node. Use the place: the role is held at the hidden
+   target's node, above it or over the installation. Keep `holdsAnywhere` for a request that names no target (L1-2).
+2. `w1-aud`: assert the auditor's `verify` of Open is 200, then no `manifest`; today any other status passes in silence.
+3. `w10`: name the one status and sentence the move gives `ines` (read the door), not "403 or 409".
+4. `e6`: for `cora` each content door of `Snipe@1` is 410, not "not 2xx".
+5. `d1`: P3.
+6. `w2`: replace `built-[0-9a-f]{16}` by `built-<v>` before the twin comparison (a fixture, like the cursor); assert the `search.stats.set`
+   change shows neither `passages` nor `words`, and that two builds under one node give two names.
+7. `w9`: no `admin_changes` row of a `wall.` kind holds `V11Bank.REASON`.
+
+### Order
+
+One builder: P1, P2, P4 and the seven test changes, with the three LIMITS edits. Then the wall, twin, DSAR and erasure families by class,
+the timing classes, and `leakage-v11.sh` once.
