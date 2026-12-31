@@ -400,3 +400,30 @@ certificate, or untouched.
 1. Installation totals for an administrator without content rights (`r-totals`, §3).
 2. A DSAR hit on a REVIEW-held Edition (`d9`).
 3. Whether `t4d` is gated or recorded, once the builder has seen what a refused `destroy` does to the item's state (§7).
+
+## v11 builder questions: rulings (Fable, on suci-server 2384f10)
+
+All land before the R3 final test. Items 3 and 5 (e2) are one schema change, at 0.30.0, edited in place.
+
+1. **b6, production.** In `PgBreakGlass.request`, delete the "Only a person may break the glass." REFUSED block and fold it into the MISSING test: `if (n == null || !Barriers.person(c, actor) || !Barriers.holds(...) || walled(...)) throw MISSING NO_NODE`. The trigger `barrier_grants_check` still refuses non-person rows.
+2. **b6r/L15, test plus LIMITS.** No schema refusal. `LeakageV11BreakGlassServerTest.anEmergencyRowIsRefusedWhileOff` calls `breakGlass.request(..., EMERGENCY, "greg")`, which must give REFUSED "Emergency break-glass is off." with the count of EMERGENCY rows unchanged. LIMITS: "**Emergency break-glass is switched off in the server, not in the database.** `suci.break-glass.emergency=false` makes the server refuse every emergency request; the schema itself would take an EMERGENCY row written by someone with write access to the database, and allows one unreviewed at a time."
+3. **h0-closed, production (schema) plus test.** Add `hold_refuses_destruction()`, which raises 'suci: refused: under legal hold' (insufficient_privilege), with triggers:
+   - `edition_events_hold` BEFORE INSERT WHEN `NEW.kind='SHREDDED'`, refusing if `card_held(NEW.card_id)`;
+   - `edition_keys_hold` BEFORE UPDATE WHEN `OLD.state='ACTIVE' AND NEW.state='DESTROYED'`, refusing if any card with that key is held.
+   A passage delete is not refused (PgChunks re-runs). Test: `V11Plants.destroyRefusedBySchema` tries both writes, each in a rolled-back transaction; drop the catalog_chunks DELETE.
+4. **c1, test.** `graphs` is a count. In `LeakageV11CertificateServerTest`, SEVEN becomes eight kinds, each a non-negative integer.
+   **c4, production.** `Disposition`/`PgDisposition.proposeApproval` drop the `reason` parameter and use the fixed `DispositionChanges.REASON = "An approved disposition of one Edition; the item holds its decision, sealed."`; `DispositionController.approve` takes no Reason body; the test sends `{}`. LIMITS: "**A change's typed reason is kept in the clear and never removed.** Retention schedules and bindings, matter releases and workflow bindings take one; write no document text or person's name there. Walls, break-glass, DSAR, erasure and disposition approvals carry a fixed sentence instead."
+5. **d7/L9p, production.** `WritesFilter.hash`: leave out the body for `POST /api/v1/dsar/cases`. LIMITS: "For `POST /api/v1/dsar/cases` an Idempotency-Key is matched on the path alone: a retry with other names under the same key gets the first answer."
+   **e2, production (schema).** `librarian_answer_passages.chunk_sha256` becomes nullable, `CHECK (chunk_sha256 IS NULL OR chunk_sha256 ~ '^[0-9a-f]{64}$')`. `librarian_answer_passages_append_only` becomes `_only_forget`: DELETE refused; UPDATE only when the other columns are unchanged, `NEW.chunk_sha256 IS NULL` and `cards_shredded(ARRAY[OLD.card_id])`. `librarian_forget` NULLs the hashes and asks for a vacuum. `PgShredVacuum.NAMED` gains the table. `LibrarianStore.passages` tolerates a null hash, showing support gone.
+6. **w1p, production.** `StacksController.browse` pages over visible children: fetch batches of `n+1`, filter, fill to `n`, and set `more` when a further visible child exists. `next` is the last returned child, or null.
+7. **The contract wins; test.** `wall.manage` sees walls and insiders but no content. `w5`/`w6`: `adam` and `nora` move to the live side. Add an admin holding `wall.manage` only at `ou=Credit` to the `w6` callers.
+8. **OK as built; test plus LIMITS.** `r5` expects the step holders, the author, and `workflow.manage`/`audit.read` there, each only if they read the Volume now. LIMITS: "**A review run is shown only to someone who reads its Volume now.** An auditor or workflow manager without a read there sees no run or `review.step` task; the audit log carries the decisions."
+9. **t2/t6s, test plus LIMITS.** Both twin worlds carry the same statistics version, built before the heavy rows. LIMITS: "**Frozen word statistics count walled passages.** A statistics version counts every indexed passage under its node when it is built, walled ones included, for words at least five Volumes hold; a reader outside a wall may see from a score that a word is common, never where."
+   **t1a, production.** `Authority.require` evaluates `exists` and `reachable` always (no short-circuit) before the NOT_FOUND.
+10. **Confirmed.**
+    - r-totals is a residual; the LIMITS line ends "An administrator without content rights sees them: they count rows, not places."
+    - d9 is a residual. LIMITS: "**A DSAR place in an Edition awaiting review is shown without words and is not sent for review until it is published.**"
+    - t4d is recorded (add it to LeakageV11 rule 8's recorded keys); t4e carries the gate.
+11. **LifecycleTest:** HELD→DUE→APPROVED happens in one `rehold` pass, so no change.
+12. **R3Gate accepting SHARED from v12:** OK, with three attempts and `leakage-v11:`/`leakage-v12:` LIMITS lines.
+13. **Builder choices accepted:** Dana Quill and Nadia (update S18 contract §2 Nadia's row to "privacy-officer (platform), reader (Market Risk)"); `scope: DESK` (the final test runs the exam afresh); the ERM bundle bound too; `log_parameter_max_length=0`, where `PilotKit.java:150` and the tour setup catch SQLState 42501 and fail with "The pilot's database user cannot set log_parameter_max_length; run the install as a PostgreSQL superuser."
